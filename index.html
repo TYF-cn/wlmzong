@@ -1,0 +1,1197 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mizong</title>
+<meta name="theme-color" content="#0a0e13">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%233ddc97'/%3E%3Ccircle cx='32' cy='30' r='13' fill='none' stroke='%2306151f' stroke-width='6'/%3E%3Cpath d='M32 44v12' stroke='%2306151f' stroke-width='6'/%3E%3C/svg%3E">
+<style>
+:root{
+  --bg:#0a0e13; --panel:#121a24; --panel2:#0e151e; --line:#1f2b3a;
+  --text:#e9f0f7; --muted:#8ba0b6; --accent:#3ddc97; --accent2:#57b8ff;
+  --warn:#ffd166; --danger:#ff6b6b; --radius:16px;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{
+  background:var(--bg); color:var(--text); min-height:100vh;
+  font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei","Noto Sans SC","Helvetica Neue",Arial,sans-serif;
+  -webkit-font-smoothing:antialiased;
+}
+body::before{
+  content:""; position:fixed; inset:0; pointer-events:none; z-index:0;
+  background:
+    radial-gradient(900px 500px at 12% -10%, rgba(87,184,255,.16), transparent 70%),
+    radial-gradient(800px 480px at 88% 0%, rgba(61,220,151,.12), transparent 70%),
+    radial-gradient(700px 500px at 50% 110%, rgba(255,209,102,.06), transparent 70%);
+}
+a{color:inherit;text-decoration:none}
+button{font-family:inherit}
+.topbar{
+  position:sticky; top:0; z-index:60; height:60px; display:flex; align-items:center; gap:18px;
+  padding:0 20px; border-bottom:1px solid var(--line);
+  background:rgba(10,14,19,.82); backdrop-filter:blur(14px);
+}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700;letter-spacing:.5px}
+.brand-badge{
+  width:32px;height:32px;border-radius:9px;display:grid;place-items:center;font-size:17px;
+  background:linear-gradient(140deg,var(--accent),var(--accent2)); color:#06131c;
+  box-shadow:0 6px 18px rgba(61,220,151,.28);
+}
+.brand-name{font-size:17px}
+.nav{display:flex;gap:6px;margin-left:6px}
+.nav a{padding:7px 12px;border-radius:10px;font-size:14px;color:var(--muted);transition:.16s}
+.nav a:hover{color:var(--text);background:rgba(255,255,255,.05)}
+.nav a.on{color:var(--text);background:rgba(87,184,255,.14);box-shadow:inset 0 0 0 1px rgba(87,184,255,.3)}
+.actions{margin-left:auto;display:flex;align-items:center;gap:9px}
+.btn{
+  border:0;cursor:pointer;padding:9px 16px;border-radius:11px;font-size:14px;font-weight:600;
+  background:linear-gradient(140deg,var(--accent),#2fc9a0);color:#052018;
+  transition:transform .12s, filter .16s; box-shadow:0 6px 18px rgba(61,220,151,.22);
+}
+.btn:hover{filter:brightness(1.06)}
+.btn:active{transform:translateY(1px)}
+.btn:disabled{opacity:.45;cursor:not-allowed;filter:none;box-shadow:none}
+.btn.ghost{background:transparent;color:var(--text);box-shadow:inset 0 0 0 1px var(--line)}
+.btn.ghost:hover{background:rgba(255,255,255,.05)}
+.btn.blue{background:linear-gradient(140deg,var(--accent2),#3d8ff0);color:#04121f;box-shadow:0 6px 18px rgba(87,184,255,.22)}
+.btn.sm{padding:6px 12px;font-size:13px;border-radius:9px}
+.btn.danger{background:transparent;color:var(--danger);box-shadow:inset 0 0 0 1px rgba(255,107,107,.35)}
+.lang-btn{
+  border:1px solid var(--line);background:transparent;color:var(--muted);cursor:pointer;
+  padding:6px 11px;border-radius:9px;font-size:12.5px;font-weight:600;letter-spacing:.3px;transition:.16s;
+}
+.lang-btn:hover{color:var(--text);border-color:#31465c}
+main{position:relative;z-index:1;max-width:1180px;margin:0 auto;padding:26px 20px 70px}
+.hero{margin:14px 0 26px}
+.hero h1{
+  font-size:clamp(26px,4vw,38px);margin:0 0 10px;line-height:1.22;letter-spacing:-.4px;
+  background:linear-gradient(100deg,#fff,#b9d6ff 60%,var(--accent));-webkit-background-clip:text;background-clip:text;color:transparent;
+}
+.hero p{margin:0;color:var(--muted);font-size:15px;line-height:1.75;max-width:700px}
+.stats{display:flex;gap:10px;margin-top:16px;flex-wrap:wrap}
+.stat{padding:8px 14px;border-radius:12px;background:var(--panel);border:1px solid var(--line);font-size:13px;color:var(--muted)}
+.stat b{color:var(--text);font-size:15px;margin-left:4px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(265px,1fr));gap:16px;margin-top:22px;align-items:stretch}
+.card{
+  background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);overflow:hidden;
+  transition:transform .18s, border-color .18s, box-shadow .18s; display:flex;flex-direction:column;
+}
+.card:hover{transform:translateY(-3px);border-color:#2c3f55;box-shadow:0 14px 30px rgba(0,0,0,.4)}
+.card .thumb{position:relative;aspect-ratio:4/3;background:var(--panel2);overflow:hidden}
+.card .thumb img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .35s}
+.card:hover .thumb img{transform:scale(1.04)}
+.card .thumb::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,transparent 55%,rgba(6,10,14,.75))}
+.badge{
+  position:absolute;top:10px;left:10px;z-index:2;font-size:12px;padding:4px 9px;border-radius:8px;
+  background:rgba(6,10,14,.72);border:1px solid rgba(255,255,255,.12);color:var(--text);backdrop-filter:blur(6px);
+}
+.badge.done{color:#0a2b1e;background:var(--accent);border-color:transparent;font-weight:700}
+.card .body{flex:1;display:flex;flex-direction:column;padding:13px 15px 15px}
+.card h3{margin:0 0 6px;font-size:15.5px;font-weight:650;line-height:1.45}
+.card .note{margin:0;font-size:13px;color:var(--muted);line-height:1.6;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.card .foot{margin-top:auto;padding-top:10px;font-size:12px;color:#5f7488}
+.img-broken{position:relative;background:repeating-linear-gradient(45deg,#131c26,#131c26 10px,#101821 10px,#101821 20px)}
+.preview-ph{
+  position:absolute;inset:0;display:grid;place-items:center;color:#4b5d70;font-size:13px;text-align:center;padding:16px;
+  background:repeating-linear-gradient(135deg,#0e151e,#0e151e 12px,#0c121a 12px,#0c121a 24px);
+}
+.empty{
+  text-align:center;padding:70px 20px;color:var(--muted);border:1px dashed var(--line);border-radius:var(--radius);
+  background:rgba(255,255,255,.015);line-height:2;
+}
+.pz{display:grid;grid-template-columns:1.05fr .95fr;gap:22px;align-items:start}
+.pz-left{position:sticky;top:80px}
+.back{display:inline-block;margin-bottom:14px;font-size:13.5px;color:var(--muted)}
+.back:hover{color:var(--text)}
+.shot-wrap{border-radius:var(--radius);overflow:hidden;border:1px solid var(--line);background:var(--panel2);position:relative;min-height:220px}
+.shot{width:100%;display:block;max-height:64vh;object-fit:contain;background:#070b10;min-height:80px}
+.pz-meta{margin-top:14px}
+.pz-title{font-size:19px;font-weight:700;margin-bottom:8px}
+.pz-note{margin:0;color:var(--muted);font-size:14px;line-height:1.8;white-space:pre-wrap}
+.map-tools{display:flex;align-items:center;gap:10px;margin-bottom:10px;flex-wrap:wrap}
+.hint{font-size:13px;color:var(--muted);flex:1;min-width:180px;line-height:1.6}
+.map{
+  height:clamp(330px,48vh,520px);border-radius:var(--radius);overflow:hidden;
+  border:1px solid var(--line);background:#0d141c;position:relative;
+}
+.map .map-fallback{
+  position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:24px;
+  color:var(--muted);font-size:13.5px;line-height:2;
+}
+.pz-actions{display:flex;gap:10px;align-items:center;margin-top:14px;flex-wrap:wrap}
+.result{font-size:14px;line-height:1.7;flex:1;min-width:200px}
+.result.ok{color:var(--accent);font-weight:650}
+.result.no{color:var(--warn)}
+.leaflet-container{background:#0d141c;font-family:inherit}
+.leaflet-control-attribution{display:none}
+.leaflet-bar a{background:#16202c!important;color:#dfe9f3!important;border-color:#26333f!important}
+.leaflet-bar a:hover{background:#1d2a38!important}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:18px}
+.panel + .panel{margin-top:16px}
+.panel h3{margin:0 0 12px;font-size:15px;font-weight:650;letter-spacing:.3px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.field{margin-bottom:14px}
+.field label{display:block;font-size:13px;color:var(--muted);margin-bottom:7px}
+.field .opt{color:#5f7488;font-size:12px;margin-left:4px}
+input[type=text],input[type=password],input[type=number],textarea{
+  width:100%;padding:11px 13px;border-radius:11px;border:1px solid var(--line);
+  background:var(--panel2);color:var(--text);font-size:14px;font-family:inherit;outline:none;transition:.16s;
+}
+input:focus,textarea:focus{border-color:#3d6c96;box-shadow:0 0 0 3px rgba(87,184,255,.12)}
+textarea{resize:vertical;min-height:78px;line-height:1.6}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.admin-list{display:flex;flex-direction:column;gap:9px}
+.admin-item{
+  display:flex;gap:12px;align-items:center;padding:10px;border-radius:12px;
+  background:var(--panel2);border:1px solid var(--line);
+}
+.admin-item img{width:78px;height:56px;object-fit:cover;border-radius:8px;background:#101821;flex:none}
+.admin-item .txt{flex:1;min-width:0}
+.admin-item .t{font-size:14px;font-weight:600;margin-bottom:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.admin-item .m{font-size:12px;color:var(--muted);font-family:ui-monospace,Menlo,monospace}
+.overlay{position:fixed;inset:0;z-index:100;display:none;place-items:center;padding:20px;background:rgba(4,7,10,.72);backdrop-filter:blur(6px)}
+.overlay.show{display:grid}
+.modal{
+  width:100%;max-width:390px;background:var(--panel);border:1px solid var(--line);
+  border-radius:20px;padding:26px;box-shadow:0 24px 60px rgba(0,0,0,.6);animation:pop .18s ease-out;
+}
+@keyframes pop{from{transform:translateY(8px) scale(.98);opacity:0}to{transform:none;opacity:1}}
+.modal h2{margin:0 0 6px;font-size:19px}
+.modal .sub{margin:0 0 20px;font-size:13px;color:var(--muted);line-height:1.7}
+.modal .err{color:var(--danger);font-size:13px;min-height:18px;margin:6px 0 12px}
+.toast{
+  position:fixed;left:50%;bottom:34px;transform:translate(-50%,16px);z-index:200;
+  background:rgba(18,26,36,.96);border:1px solid #2b3d50;color:var(--text);
+  padding:12px 18px;border-radius:12px;font-size:13.5px;opacity:0;pointer-events:none;
+  transition:.22s;box-shadow:0 12px 30px rgba(0,0,0,.5);max-width:88vw;line-height:1.6;
+}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+.tag{font-size:11.5px;padding:3px 8px;border-radius:7px;border:1px solid var(--line);color:var(--muted)}
+.tag.ok{color:var(--accent);border-color:rgba(61,220,151,.4);background:rgba(61,220,151,.08)}
+.tag.warn{color:var(--warn);border-color:rgba(255,209,102,.35);background:rgba(255,209,102,.07)}
+.lead{font-size:13.5px;line-height:1.9;color:var(--muted)}
+.tip{font-size:12.5px;color:#5f7488;line-height:1.9;margin:10px 0 14px}
+@media (max-width:860px){
+  .pz{grid-template-columns:1fr}
+  .pz-left{position:static}
+  .shot{max-height:46vh}
+  .two{grid-template-columns:1fr}
+  main{padding:18px 14px 60px}
+  .topbar{padding:0 14px;gap:8px}
+  .brand-name{display:none}
+  .nav a{padding:7px 9px;font-size:13.5px}
+}
+</style>
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="#/"><span class="brand-badge">迷</span><span class="brand-name">Mizong</span></a>
+  <nav class="nav" id="nav"></nav>
+  <div class="actions" id="actions"></div>
+</header>
+
+<main id="app"></main>
+
+<div class="overlay" id="loginOverlay"><div class="modal" id="loginBox"></div></div>
+<div class="toast" id="toast"></div>
+
+<script>
+const CONFIG = {
+  github: { owner: "", repo: "", branch: "main", path: "data/puzzles.json" }
+};
+const ADMIN_USER = "TYF.";
+const ADMIN_PASS = "tyf20151122";
+const RADIUS = 300;
+const TILES = {
+  std: "https://webrd0{s}.is.autonavi.com/appmaptile?lang=zh_cn&size=1&scale=1&style=8&x={x}&y={y}&z={z}",
+  sat: "https://webst0{s}.is.autonavi.com/appmaptile?style=6&x={x}&y={y}&z={z}"
+};
+const KEY = { puzzles: "mz_puzzles", auth: "mz_auth", solved: "mz_solved", gh: "mz_gh", token: "mz_gh_token", lang: "mz_lang" };
+
+const I18N = {
+  en: {
+    brand: "Mizong",
+    "nav.home": "Home",
+    "nav.admin": "Admin",
+    "auth.login": "Log in",
+    "auth.logout": "Log out",
+    "auth.done": "Signed in",
+    "auth.ok": "Signed in as admin",
+    "auth.bye": "Signed out",
+    "lg.title": "Admin login",
+    "lg.sub": "Sign in to add or remove puzzles.",
+    "lg.user": "Username",
+    "lg.pass": "Password",
+    "lg.go": "Log in",
+    "lg.cancel": "Cancel",
+    "lg.err": "Wrong username or password",
+    "home.h1": "Look at the photo. Find the spot.",
+    "home.p": "Every puzzle is one photo. Drop a pin on the map — within 300 m of the real spot counts as solved. Unlimited tries, take your time.",
+    "home.puzzles": "Puzzles",
+    "home.solved": "Solved",
+    "home.radius": "Radius",
+    "home.data": "Data",
+    "home.card": "Tap to open · drop a pin on the map",
+    "home.empty": "No puzzles yet",
+    "home.clear": "That's all of them — every puzzle solved.",
+    "home.emptyAdmin": "Open Admin in the top right, then hit New puzzle",
+    "home.emptyGuest": "Log in as admin to add the first puzzle",
+    "badge.puzzle": "Puzzle",
+    "data.cloud": "Cloud sync",
+    "data.cache": "Local cache",
+    "pz.back": "← Back home",
+    "pz.fallback": "Puzzle #{n}",
+    "pz.hint": "Click the map to place your pin, then hit Check answer",
+    "pz.sat": "Satellite",
+    "pz.road": "Roadmap",
+    "pz.check": "Check answer",
+    "pz.reset": "Reset pin",
+    "pz.picked": "Pin placed — now hit Check answer",
+    "pz.correct": "Correct! Off by {d} after {t}. This puzzle is now gone for good.",
+    "pz.tryOne": "1 try",
+    "pz.tryMany": "{n} tries",
+    "pz.wrong": "Not right. Take another look.",
+    "pz.none": "Puzzle not found",
+    "pz.img": "Image failed to load",
+    "map.fail": "Map failed to load. Check your connection and refresh.",
+    "adm.title": "Admin",
+    "adm.sub": "New puzzles show up on the home page right away.",
+    "adm.list": "Puzzles ({n})",
+    "adm.add": "＋ New puzzle",
+    "adm.export": "Export JSON",
+    "adm.import": "Import JSON",
+    "adm.preview": "Preview",
+    "adm.delete": "Delete",
+    "adm.none": "No puzzles yet",
+    "adm.delConfirm": "Delete this puzzle?",
+    "adm.deleted": "Deleted",
+    "adm.delLocal": "Deleted here, cloud sync failed",
+    "adm.imported": "{n} puzzles imported",
+    "adm.importFail": "Import failed: that file is not a puzzle list",
+    "st.title": "Storage & sync",
+    "st.now": "Now: ",
+    "st.connected": "Connected to GitHub",
+    "st.noReach": "GitHub unreachable, using local",
+    "st.local": "This browser only",
+    "st.desc": "With local-only storage, other visitors can't see puzzles you add. To share them, fill in your GitHub repo and a token — publishing commits the puzzle list to a JSON file in the repo, and the home page reads from there.",
+    "st.owner": "Repo owner",
+    "st.repo": "Repo name",
+    "st.branch": "Branch",
+    "st.path": "File path",
+    "st.token": "GitHub token",
+    "st.tokenHint": "stored in this browser only, used to commit the file",
+    "st.save": "Save",
+    "st.test": "Test connection",
+    "st.push": "Upload all now",
+    "st.saved": "Settings saved",
+    "st.need": "Fill in repo and token first",
+    "st.testing": "Testing…",
+    "st.testOk": "Connected: {full} ({vis})",
+    "st.testFail": "Connection failed — the token needs Contents read & write",
+    "st.netFail": "Network error, can't reach GitHub",
+    "st.pushing": "Uploading…",
+    "st.pushOk": "{n} puzzles uploaded",
+    "new.back": "← Back to admin",
+    "new.title": "New puzzle",
+    "new.sub": "Paste an image link, click the real spot on the map (or type coordinates), then publish.",
+    "new.img": "1. Image",
+    "new.imgUrl": "Image URL",
+    "new.imgPh": "https://… paste an image address",
+    "new.preview": "Image preview shows up here",
+    "new.info": "3. Details (optional)",
+    "new.titleLabel": "Title",
+    "new.titleHint": "leave empty for Puzzle #N",
+    "new.titlePh": "e.g. The breakfast stall in the old alley",
+    "new.noteLabel": "Note",
+    "new.noteHint": "a hint or what to look at",
+    "new.notePh": "e.g. look at the letters on the shop sign",
+    "new.loc": "2. Real location",
+    "new.pick": "Click the map — the red dot is the answer",
+    "new.picked": "Picked: {lat}, {lng} (300 m circle drawn)",
+    "new.me": "Locate me",
+    "new.publish": "Publish",
+    "new.cancel": "Cancel",
+    "new.needImg": "Paste an image link first",
+    "new.needPoint": "Click the map or type coordinates",
+    "new.ok": "Published",
+    "new.okSync": "Published and synced to GitHub",
+    "new.okLocal": "Saved on this browser, cloud sync failed: {msg}",
+    "new.geoNo": "This browser can't locate",
+    "new.geoOk": "Located — click the map to pick",
+    "new.geoErr": "Location failed, type coordinates instead",
+    "time.m": "{n} m",
+    "time.km": "{n} km",
+    "time.kmLong": "{n} km",
+    "pz.gone": "That puzzle is gone. Head back for the rest."
+  },
+  zh: {
+    brand: "迷踪",
+    "nav.home": "首页",
+    "nav.admin": "管理员",
+    "auth.login": "登录",
+    "auth.logout": "退出",
+    "auth.done": "已登录",
+    "auth.ok": "登录成功，欢迎管理员",
+    "auth.bye": "已退出登录",
+    "lg.title": "管理员登录",
+    "lg.sub": "登录后可以新增、删除迷踪题。",
+    "lg.user": "用户名",
+    "lg.pass": "密码",
+    "lg.go": "登录",
+    "lg.cancel": "取消",
+    "lg.err": "用户名或密码不对",
+    "home.h1": "看图片，把位置找出来",
+    "home.p": "每道题只有一张照片。在地图上点出你判断的位置，误差在 300 米以内就算解开。次数不限，可以慢慢推。",
+    "home.puzzles": "题目",
+    "home.solved": "已解开",
+    "home.radius": "判定半径",
+    "home.data": "数据",
+    "home.card": "点击进入 · 在地图上点出正确位置",
+    "home.empty": "还没有迷踪题",
+    "home.clear": "全都解开了，暂时没有剩下的题。",
+    "home.emptyAdmin": "点右上角「管理员」，再点「新增迷踪」发布第一道题",
+    "home.emptyGuest": "登录管理员后就能添加题目",
+    "badge.puzzle": "迷踪",
+    "data.cloud": "云端同步",
+    "data.cache": "本地缓存",
+    "pz.back": "← 返回首页",
+    "pz.fallback": "第 {n} 道迷踪",
+    "pz.hint": "在地图上点一下你猜的位置，再点「确认答案」",
+    "pz.sat": "卫星图",
+    "pz.road": "路网图",
+    "pz.check": "确认答案",
+    "pz.reset": "重新选点",
+    "pz.picked": "已选点，点「确认答案」看看对不对",
+    "pz.correct": "答对了！误差 {d}，用了 {t}。这道题已经删掉了。",
+    "pz.tryOne": "1 次",
+    "pz.tryMany": "{n} 次",
+    "pz.wrong": "选错了，重新找找。",
+    "pz.none": "没有找到这道题",
+    "pz.img": "图片加载失败",
+    "map.fail": "地图加载失败，请检查网络后刷新页面。",
+    "adm.title": "管理后台",
+    "adm.sub": "新增的迷踪题会直接出现在首页。",
+    "adm.list": "迷踪题（{n}）",
+    "adm.add": "＋ 新增迷踪",
+    "adm.export": "导出 JSON",
+    "adm.import": "导入 JSON",
+    "adm.preview": "预览",
+    "adm.delete": "删除",
+    "adm.none": "还没有题目",
+    "adm.delConfirm": "删掉这道迷踪？",
+    "adm.deleted": "已删除",
+    "adm.delLocal": "已在本机删除，云端同步失败",
+    "adm.imported": "已导入 {n} 道题",
+    "adm.importFail": "导入失败：文件不是有效的题目 JSON",
+    "st.title": "存储与同步",
+    "st.now": "现在：",
+    "st.connected": "已连接 GitHub",
+    "st.noReach": "GitHub 未连上，先用本地",
+    "st.local": "仅存在这台浏览器",
+    "st.desc": "只存在本机时，别人打开网站看不到你加的题。要让所有人都能看到，就填上自己的 GitHub 仓库和一个令牌，点发布时会自动把题目提交到仓库里的 JSON 文件，首页会从那里读。",
+    "st.owner": "仓库 owner",
+    "st.repo": "仓库名",
+    "st.branch": "分支",
+    "st.path": "文件路径",
+    "st.token": "GitHub 令牌",
+    "st.tokenHint": "只存在这台浏览器，用来提交文件",
+    "st.save": "保存设置",
+    "st.test": "测试连接",
+    "st.push": "立即上传全部",
+    "st.saved": "设置已保存",
+    "st.need": "先填仓库和令牌",
+    "st.testing": "正在测试…",
+    "st.testOk": "连接正常：{full}（{vis}）",
+    "st.testFail": "连接失败，检查令牌权限（需要 Contents 读写）",
+    "st.netFail": "网络错误，连不上 GitHub",
+    "st.pushing": "正在上传…",
+    "st.pushOk": "已上传 {n} 道题",
+    "new.back": "← 返回管理后台",
+    "new.title": "新增迷踪",
+    "new.sub": "先填图片链接，再在地图上点出正确位置（也可以直接输经纬度），然后发布。",
+    "new.img": "1. 图片",
+    "new.imgUrl": "图片链接",
+    "new.imgPh": "https://... 粘贴一张图片地址",
+    "new.preview": "粘贴图片链接后这里会显示预览",
+    "new.info": "3. 信息（可选）",
+    "new.titleLabel": "标题",
+    "new.titleHint": "不填就用「第 N 道迷踪」",
+    "new.titlePh": "例如 老巷子里的早餐摊",
+    "new.noteLabel": "备注",
+    "new.noteHint": "可以写提示或出题时的想法",
+    "new.notePh": "例如 这道题的重点是店招上的字",
+    "new.loc": "2. 正确位置",
+    "new.pick": "在地图上点一下，红点就是正确答案",
+    "new.picked": "已选：{lat}, {lng}（300 米圈已画出）",
+    "new.me": "定位到我",
+    "new.publish": "发布",
+    "new.cancel": "取消",
+    "new.needImg": "先填图片链接",
+    "new.needPoint": "在地图上点一下位置，或填经纬度",
+    "new.ok": "已发布",
+    "new.okSync": "已发布并同步到 GitHub",
+    "new.okLocal": "已保存在本机，云端同步失败：{msg}",
+    "new.geoNo": "这个浏览器不支持定位",
+    "new.geoOk": "已定位，点地图选点",
+    "new.geoErr": "定位失败，可以手动输经纬度",
+    "time.m": "{n} 米",
+    "time.km": "{n} 公里",
+    "time.kmLong": "{n} 公里",
+    "pz.gone": "这道题已经删掉了，回首页看别的吧。"
+  }
+};
+
+let lang = localStorage.getItem("mz_lang") === "zh" ? "zh" : "en";
+
+function t(key, vars) {
+  let s = (I18N[lang] && I18N[lang][key]) || I18N.en[key] || key;
+  if (vars) s = s.replace(/\{(\w+)\}/g, (m, k) => (vars[k] != null ? vars[k] : m));
+  return s;
+}
+
+const $ = (s, r) => (r || document).querySelector(s);
+const $$ = (s, r) => Array.from((r || document).querySelectorAll(s));
+
+const state = { puzzles: [], map: null, solved: readJSON(KEY.solved, {}), remoteOk: false, route: "home" };
+
+function readJSON(k, def) {
+  try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : def; } catch (e) { return def; }
+}
+function writeJSON(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+function esc(s) {
+  return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+}
+function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
+function isAdmin() { return localStorage.getItem(KEY.auth) === "1"; }
+
+let toastTimer = null;
+function toast(msg) {
+  const el = $("#toast");
+  el.textContent = msg;
+  el.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove("show"), 2800);
+}
+
+const toRad = d => d * Math.PI / 180;
+function dist(a, b) {
+  const R = 6371008.8;
+  const p1 = toRad(a[0]), p2 = toRad(b[0]);
+  const dp = toRad(b[0] - a[0]), dl = toRad(b[1] - a[1]);
+  const h = Math.sin(dp / 2) ** 2 + Math.cos(p1) * Math.cos(p2) * Math.sin(dl / 2) ** 2;
+  return 2 * R * Math.asin(Math.min(1, Math.sqrt(h)));
+}
+function fmtDist(m) {
+  if (m < 1000) return t("time.m", { n: Math.round(m) });
+  if (m < 10000) return t("time.km", { n: (m / 1000).toFixed(2) });
+  return t("time.kmLong", { n: Math.round(m / 1000) });
+}
+function outOfChina(lat, lng) {
+  return lng < 72.004 || lng > 137.8347 || lat < 0.8293 || lat > 55.8271;
+}
+function wgsToGcj(lat, lng) {
+  if (outOfChina(lat, lng)) return [lat, lng];
+  const a = 6378245.0, ee = 0.00669342162296594323;
+  let dLat = tLat(lng - 105, lat - 35);
+  let dLng = tLng(lng - 105, lat - 35);
+  const radLat = toRad(lat);
+  let magic = Math.sin(radLat);
+  magic = 1 - ee * magic * magic;
+  const sq = Math.sqrt(magic);
+  dLat = (dLat * 180) / ((a * (1 - ee)) / (magic * sq) * Math.PI);
+  dLng = (dLng * 180) / (a / sq * Math.cos(radLat) * Math.PI);
+  return [lat + dLat, lng + dLng];
+}
+function gcjToWgs(lat, lng) {
+  if (outOfChina(lat, lng)) return [lat, lng];
+  const g = wgsToGcj(lat, lng);
+  return [lat * 2 - g[0], lng * 2 - g[1]];
+}
+function tLat(x, y) {
+  let r = -100 + 2 * x + 3 * y + 0.2 * y * y + 0.1 * x * y + 0.2 * Math.sqrt(Math.abs(x));
+  r += (20 * Math.sin(6 * x * Math.PI) + 20 * Math.sin(2 * x * Math.PI)) * 2 / 3;
+  r += (20 * Math.sin(y * Math.PI) + 40 * Math.sin(y / 3 * Math.PI)) * 2 / 3;
+  r += (160 * Math.sin(y / 12 * Math.PI) + 320 * Math.sin(y * Math.PI / 30)) * 2 / 3;
+  return r;
+}
+function tLng(x, y) {
+  let r = 300 + x + 2 * y + 0.1 * x * x + 0.1 * x * y + 0.1 * Math.sqrt(Math.abs(x));
+  r += (20 * Math.sin(6 * x * Math.PI) + 20 * Math.sin(2 * x * Math.PI)) * 2 / 3;
+  r += (20 * Math.sin(x * Math.PI) + 40 * Math.sin(x / 3 * Math.PI)) * 2 / 3;
+  r += (150 * Math.sin(x / 12 * Math.PI) + 300 * Math.sin(x / 30 * Math.PI)) * 2 / 3;
+  return r;
+}
+
+function loadScript(src, timeout) {
+  return new Promise((resolve, reject) => {
+    const s = document.createElement("script");
+    s.src = src;
+    s.async = true;
+    let done = false;
+    s.onload = () => { done = true; resolve(); };
+    s.onerror = () => { if (!done) reject(new Error("load fail " + src)); };
+    document.head.appendChild(s);
+    setTimeout(() => { if (!done) reject(new Error("timeout " + src)); }, timeout || 12000);
+  });
+}
+function loadCss(href) {
+  return new Promise(resolve => {
+    const l = document.createElement("link");
+    l.rel = "stylesheet";
+    l.href = href;
+    l.onload = () => resolve();
+    l.onerror = () => resolve();
+    document.head.appendChild(l);
+  });
+}
+async function loadLeaflet() {
+  if (window.L) return true;
+  const pairs = [
+    ["https://fastly.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css", "https://fastly.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"],
+    ["https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css", "https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"]
+  ];
+  for (const [css, js] of pairs) {
+    try {
+      await loadCss(css);
+      await loadScript(js);
+      if (window.L) return true;
+    } catch (e) {}
+  }
+  return false;
+}
+
+function gcj(lat, lng) { return wgsToGcj(lat, lng); }
+
+async function createMap(host, opts) {
+  const ok = await loadLeaflet();
+  if (!ok) {
+    host.innerHTML = '<div class="map-fallback">' + esc(t("map.fail")) + '</div>';
+    return null;
+  }
+  const L = window.L;
+  const start = opts.center || [34.5, 108.9];
+  const map = L.map(host, { zoomControl: true, attributionControl: false, worldCopyJump: true })
+    .setView(gcj(start[0], start[1]), opts.zoom || 4);
+  const layers = {};
+  let mode = "std";
+  let tile = L.tileLayer(TILES.std, { subdomains: "1234", maxZoom: 18, minZoom: 3 }).addTo(map);
+
+  const api = {
+    raw: map,
+    setMode(m) {
+      if (m === mode) return;
+      mode = m;
+      map.removeLayer(tile);
+      tile = L.tileLayer(TILES[m], { subdomains: "1234", maxZoom: 18, minZoom: 3 }).addTo(map);
+    },
+    marker(key, lat, lng, color) {
+      api.remove(key);
+      const g = gcj(lat, lng);
+      layers[key] = L.circleMarker([g[0], g[1]], {
+        radius: 8, color: "#ffffff", weight: 2.5, fillColor: color || "#ffd166", fillOpacity: 1
+      }).addTo(map);
+    },
+    remove(key) { if (layers[key]) { map.removeLayer(layers[key]); delete layers[key]; } },
+    circle(key, lat, lng, radius, color) {
+      api.remove(key);
+      const g = gcj(lat, lng);
+      layers[key] = L.circle([g[0], g[1]], {
+        radius: radius, color: color || "#3ddc97", weight: 2, opacity: .85,
+        fillColor: color || "#3ddc97", fillOpacity: .1, dashArray: "5 7"
+      }).addTo(map);
+    },
+    line(key, a, b, color) {
+      api.remove(key);
+      const ga = gcj(a[0], a[1]), gb = gcj(b[0], b[1]);
+      layers[key] = L.polyline([[ga[0], ga[1]], [gb[0], gb[1]]], {
+        color: color || "#8ba0b6", weight: 2, dashArray: "6 8", opacity: .9
+      }).addTo(map);
+    },
+    panTo(lat, lng, zoom) {
+      const g = gcj(lat, lng);
+      map.setView([g[0], g[1]], zoom || Math.max(map.getZoom(), 12), { animate: true });
+    },
+    fit(points) {
+      const pts = points.map(p => { const g = gcj(p[0], p[1]); return [g[0], g[1]]; });
+      if (!pts.length) return;
+      map.fitBounds(L.latLngBounds(pts), { padding: [50, 50], maxZoom: 15 });
+    },
+    resize() { setTimeout(() => map.invalidateSize(), 80); },
+    onPick(fn) {
+      map.on("click", e => {
+        const w = gcjToWgs(e.latlng.lat, e.latlng.lng);
+        fn(w[0], w[1]);
+      });
+    },
+    destroy() { try { map.remove(); } catch (e) {} }
+  };
+  setTimeout(() => map.invalidateSize(), 120);
+  return api;
+}
+
+function mergeLists(remote, local) {
+  const seen = new Set();
+  const out = [];
+  remote.forEach(p => { if (p && p.id && !seen.has(p.id)) { seen.add(p.id); out.push(p); } });
+  local.forEach(p => { if (p && p.id && !seen.has(p.id)) { seen.add(p.id); out.push(p); } });
+  return out.filter(p => p.img && typeof p.lat === "number" && typeof p.lng === "number");
+}
+
+function getGh() {
+  const base = CONFIG.github || {};
+  const over = readJSON(KEY.gh, {}) || {};
+  return {
+    owner: (over.owner || base.owner || "").trim(),
+    repo: (over.repo || base.repo || "").trim(),
+    branch: (over.branch || base.branch || "main").trim(),
+    path: (over.path || base.path || "data/puzzles.json").trim()
+  };
+}
+function ghReady() { const g = getGh(); return !!(g.owner && g.repo); }
+function ghToken() { return localStorage.getItem(KEY.token) || ""; }
+
+async function fetchRemote() {
+  const g = getGh();
+  if (!g.owner || !g.repo) return null;
+  const url = "https://raw.githubusercontent.com/" + g.owner + "/" + g.repo + "/" + g.branch + "/" + g.path + "?t=" + Date.now();
+  const res = await fetch(url, { cache: "no-store" });
+  if (!res.ok) return null;
+  const data = await res.json();
+  return Array.isArray(data) ? data : null;
+}
+
+function b64utf8(str) {
+  const bytes = new TextEncoder().encode(str);
+  let bin = "";
+  const chunk = 0x8000;
+  for (let i = 0; i < bytes.length; i += chunk) {
+    bin += String.fromCharCode.apply(null, bytes.subarray(i, i + chunk));
+  }
+  return btoa(bin);
+}
+
+async function pushRemote(list) {
+  const g = getGh(), token = ghToken();
+  if (!g.owner || !g.repo || !token) throw new Error("sync not configured");
+  const api = "https://api.github.com/repos/" + g.owner + "/" + g.repo + "/contents/" + g.path;
+  const headers = { Authorization: "Bearer " + token, Accept: "application/vnd.github+json" };
+  let sha = null;
+  const head = await fetch(api + "?ref=" + encodeURIComponent(g.branch), { headers: headers });
+  if (head.ok) { const j = await head.json(); sha = j.sha; }
+  const body = {
+    message: "update puzzles " + new Date().toISOString(),
+    branch: g.branch,
+    content: b64utf8(JSON.stringify(list, null, 2))
+  };
+  if (sha) body.sha = sha;
+  const res = await fetch(api, { method: "PUT", headers: headers, body: JSON.stringify(body) });
+  if (!res.ok) {
+    const txt = await res.text();
+    throw new Error(res.status + " " + txt.slice(0, 80));
+  }
+  state.remoteOk = true;
+}
+
+function saveLocal() { writeJSON(KEY.puzzles, state.puzzles); }
+
+async function removePuzzle(id) {
+  state.puzzles = state.puzzles.filter(p => p.id !== id);
+  saveLocal();
+  if (ghReady() && ghToken()) {
+    try { await pushRemote(state.puzzles); } catch (e) {}
+  }
+}
+function saveSolved() { writeJSON(KEY.solved, state.solved); }
+
+async function syncRemote() {
+  if (!ghReady()) return;
+  try {
+    const remote = await fetchRemote();
+    if (remote) {
+      state.puzzles = mergeLists(remote, state.puzzles.filter(p => !remote.some(r => r.id === p.id)));
+      saveLocal();
+      state.remoteOk = true;
+    }
+  } catch (e) {}
+}
+
+function tryText(n) {
+  return n === 1 ? t("pz.tryOne") : t("pz.tryMany", { n: n });
+}
+function puzzleIndex(id) { return state.puzzles.findIndex(p => p.id === id); }
+function puzzleTitle(p) {
+  return p.title || t("pz.fallback", { n: puzzleIndex(p.id) + 1 });
+}
+
+function setLang(next) {
+  lang = next === "zh" ? "zh" : "en";
+  localStorage.setItem(KEY.lang, lang);
+  document.documentElement.lang = lang === "zh" ? "zh-CN" : "en";
+  render();
+}
+
+function renderHeader() {
+  const admin = isAdmin();
+  const route = state.route;
+  $("#nav").innerHTML =
+    '<a href="#/" class="' + (route === "home" ? "on" : "") + '">' + esc(t("nav.home")) + '</a>' +
+    (admin ? '<a href="#/admin" class="' + (route === "admin" || route === "new" ? "on" : "") + '">' + esc(t("nav.admin")) + '</a>' : '');
+  const act = $("#actions");
+  act.innerHTML = '<button class="lang-btn" id="btnLang">' + (lang === "zh" ? "EN" : "中文") + '</button>' +
+    (admin
+      ? '<span class="tag ok">' + esc(t("auth.done")) + '</span><button class="btn ghost sm" id="btnOut">' + esc(t("auth.logout")) + '</button>'
+      : '<button class="btn blue sm" id="btnLogin">' + esc(t("auth.login")) + '</button>');
+  $("#btnLang").onclick = () => setLang(lang === "zh" ? "en" : "zh");
+  if (admin) {
+    $("#btnOut").onclick = () => {
+      localStorage.removeItem(KEY.auth);
+      toast(t("auth.bye"));
+      if (location.hash.indexOf("#/admin") === 0 || location.hash.indexOf("#/new") === 0) location.hash = "#/";
+      else render();
+    };
+  } else {
+    $("#btnLogin").onclick = openLogin;
+  }
+}
+
+function renderLoginBox(keepUser) {
+  const box = $("#loginBox");
+  const prevUser = keepUser && $("#lgUser") ? $("#lgUser").value : "";
+  box.innerHTML =
+    '<h2>' + esc(t("lg.title")) + '</h2>' +
+    '<p class="sub">' + esc(t("lg.sub")) + '</p>' +
+    '<div class="field"><label>' + esc(t("lg.user")) + '</label>' +
+    '<input type="text" id="lgUser" autocomplete="username" spellcheck="false"></div>' +
+    '<div class="field"><label>' + esc(t("lg.pass")) + '</label>' +
+    '<input type="password" id="lgPass" autocomplete="current-password"></div>' +
+    '<div class="err" id="lgErr"></div>' +
+    '<div class="row"><button class="btn" id="lgGo" style="flex:1">' + esc(t("lg.go")) + '</button>' +
+    '<button class="btn ghost" id="lgCancel">' + esc(t("lg.cancel")) + '</button></div>';
+  if (prevUser) $("#lgUser").value = prevUser;
+  $("#lgGo").onclick = tryLogin;
+  $("#lgCancel").onclick = closeLogin;
+  $("#lgUser").addEventListener("keydown", e => { if (e.key === "Enter") tryLogin(); });
+  $("#lgPass").addEventListener("keydown", e => { if (e.key === "Enter") tryLogin(); });
+}
+
+function openLogin() {
+  renderLoginBox(false);
+  $("#loginOverlay").classList.add("show");
+  setTimeout(() => { const el = $("#lgUser"); if (el) el.focus(); }, 60);
+}
+function closeLogin() { $("#loginOverlay").classList.remove("show"); }
+
+function tryLogin() {
+  const u = ($("#lgUser").value || "").trim();
+  const p = $("#lgPass").value || "";
+  if (u === ADMIN_USER && p === ADMIN_PASS) {
+    localStorage.setItem(KEY.auth, "1");
+    closeLogin();
+    toast(t("auth.ok"));
+    render();
+  } else {
+    $("#lgErr").textContent = t("lg.err");
+  }
+}
+
+function viewHome(app) {
+  const solvedCount = Object.keys(state.solved).length;
+  const cards = state.puzzles.map(p => {
+    return '<a class="card" href="#/p/' + encodeURIComponent(p.id) + '">' +
+      '<div class="thumb">' +
+      '<span class="badge">' + esc(t("badge.puzzle")) + '</span>' +
+      '<img src="' + esc(p.img) + '" alt="" referrerpolicy="no-referrer" loading="lazy" onerror="this.classList.add(\'img-broken\');this.alt=\'' + esc(t("pz.img")) + '\';this.removeAttribute(\'src\')">' +
+      '</div>' +
+      '<div class="body"><h3>' + esc(puzzleTitle(p)) + '</h3>' +
+      (p.note ? '<p class="note">' + esc(p.note) + '</p>' : '') +
+      '<div class="foot">' + esc(t("home.card")) + '</div></div></a>';
+  }).join("");
+
+  app.innerHTML =
+    '<section class="hero">' +
+    '<h1>' + esc(t("home.h1")) + '</h1>' +
+    '<p>' + esc(t("home.p")) + '</p>' +
+    '<div class="stats">' +
+    '<div class="stat">' + esc(t("home.puzzles")) + '<b>' + state.puzzles.length + '</b></div>' +
+    '<div class="stat">' + esc(t("home.solved")) + '<b>' + solvedCount + '</b></div>' +
+    '<div class="stat">' + esc(t("home.radius")) + '<b>' + t("time.m", { n: RADIUS }) + '</b></div>' +
+    (ghReady() ? '<div class="stat">' + esc(t("home.data")) + '<b>' + esc(state.remoteOk ? t("data.cloud") : t("data.cache")) + '</b></div>' : '') +
+    '</div></section>' +
+    (state.puzzles.length
+      ? '<div class="grid">' + cards + '</div>'
+      : '<div class="empty">' + esc(t("home.empty")) + '<br>' +
+        esc(solvedCount ? t("home.clear") : (isAdmin() ? t("home.emptyAdmin") : t("home.emptyGuest"))) + '</div>');
+}
+
+function viewPuzzle(app, id) {
+  const p = state.puzzles.find(x => x.id === id);
+  if (!p) {
+    app.innerHTML = '<div class="empty">' + esc(t("pz.gone")) + '<br><a class="back" href="#/">' + esc(t("pz.back")) + '</a></div>';
+    return;
+  }
+  app.innerHTML =
+    '<div class="pz">' +
+      '<div class="pz-left">' +
+        '<a class="back" href="#/">' + esc(t("pz.back")) + '</a>' +
+        '<div class="shot-wrap"><img class="shot" id="shot" src="' + esc(p.img) + '" alt="" referrerpolicy="no-referrer"></div>' +
+        '<div class="pz-meta"><div class="pz-title">' + esc(puzzleTitle(p)) + '</div>' +
+        (p.note ? '<p class="pz-note">' + esc(p.note) + '</p>' : '') + '</div>' +
+      '</div>' +
+      '<div class="pz-right">' +
+        '<div class="map-tools"><span class="hint">' + esc(t("pz.hint")) + '</span>' +
+        '<button class="btn ghost sm" id="btnLayer">' + esc(t("pz.sat")) + '</button></div>' +
+        '<div class="map" id="map"></div>' +
+        '<div class="pz-actions"><button class="btn" id="btnCheck" disabled>' + esc(t("pz.check")) + '</button>' +
+        '<button class="btn ghost sm" id="btnReset">' + esc(t("pz.reset")) + '</button>' +
+        '<div class="result" id="result"></div></div>' +
+      '</div>' +
+    '</div>';
+
+  const shot = $("#shot");
+  shot.onerror = () => { shot.classList.add("img-broken"); shot.alt = t("pz.img"); };
+
+  let guess = null, tries = 0, locked = false;
+
+  createMap($("#map"), { center: [34.5, 108.9], zoom: window.innerWidth < 640 ? 3 : 4 }).then(map => {
+    if (!map) return;
+    state.map = map;
+    map.onPick((lat, lng) => {
+      if (locked) return;
+      guess = [lat, lng];
+      map.marker("guess", lat, lng, "#ffd166");
+      $("#btnCheck").disabled = false;
+      const res = $("#result");
+      res.className = "result";
+      res.textContent = t("pz.picked");
+    });
+    $("#btnCheck").onclick = () => {
+      if (!guess || locked) return;
+      tries++;
+      const d = dist(guess, [p.lat, p.lng]);
+      const res = $("#result");
+      if (d <= RADIUS) {
+        locked = true;
+        map.marker("answer", p.lat, p.lng, "#3ddc97");
+        map.circle("r", p.lat, p.lng, RADIUS, "#3ddc97");
+        map.line("l", guess, [p.lat, p.lng], "#3ddc97");
+        map.fit([guess, [p.lat, p.lng]]);
+        res.className = "result ok";
+        res.textContent = t("pz.correct", { d: fmtDist(d), t: tryText(tries) });
+        $("#btnCheck").disabled = true;
+        $("#btnReset").disabled = true;
+        $("#btnLayer").disabled = true;
+        const prev = state.solved[p.id];
+        if (!prev || tries < (prev.best || 999)) {
+          state.solved[p.id] = { best: tries, at: Date.now() };
+          saveSolved();
+        }
+        removePuzzle(p.id);
+      } else {
+        res.className = "result no";
+        res.textContent = t("pz.wrong");
+      }
+    };
+    $("#btnReset").onclick = () => {
+      if (locked) return;
+      guess = null;
+      map.remove("guess");
+      $("#btnCheck").disabled = true;
+      const res = $("#result");
+      res.className = "result";
+      res.textContent = "";
+    };
+    $("#btnLayer").onclick = e => {
+      const sat = e.target.dataset.sat === "1";
+      map.setMode(sat ? "std" : "sat");
+      e.target.dataset.sat = sat ? "0" : "1";
+      e.target.textContent = sat ? t("pz.sat") : t("pz.road");
+    };
+    map.resize();
+  });
+}
+
+function viewAdmin(app) {
+  if (!isAdmin()) { location.hash = "#/"; openLogin(); return; }
+  const g = getGh();
+  const rows = state.puzzles.map(p =>
+    '<div class="admin-item">' +
+      '<img src="' + esc(p.img) + '" alt="" referrerpolicy="no-referrer" onerror="this.classList.add(\'img-broken\');this.removeAttribute(\'src\')">' +
+      '<div class="txt"><div class="t">' + esc(puzzleTitle(p)) + '</div>' +
+      '<div class="m">' + p.lat.toFixed(6) + ", " + p.lng.toFixed(6) + '</div></div>' +
+      '<a class="btn ghost sm" href="#/p/' + encodeURIComponent(p.id) + '">' + esc(t("adm.preview")) + '</a>' +
+      '<button class="btn danger sm" data-del="' + esc(p.id) + '">' + esc(t("adm.delete")) + '</button>' +
+    '</div>').join("");
+
+  app.innerHTML =
+    '<div class="hero" style="margin-bottom:18px"><h1 style="font-size:26px">' + esc(t("adm.title")) + '</h1>' +
+    '<p>' + esc(t("adm.sub")) + '</p></div>' +
+    '<div class="panel"><h3>' + esc(t("adm.list", { n: state.puzzles.length })) + '</h3>' +
+      '<div class="row" style="margin-bottom:14px">' +
+        '<a class="btn" href="#/new">' + esc(t("adm.add")) + '</a>' +
+        '<button class="btn ghost sm" id="btnExport">' + esc(t("adm.export")) + '</button>' +
+        '<button class="btn ghost sm" id="btnImport">' + esc(t("adm.import")) + '</button>' +
+        '<input type="file" id="fileImport" accept=".json,application/json" style="display:none">' +
+      '</div>' +
+      (state.puzzles.length ? '<div class="admin-list">' + rows + '</div>'
+        : '<div class="lead">' + esc(t("adm.none")) + '</div>') +
+    '</div>' +
+    '<div class="panel"><h3>' + esc(t("st.title")) + '</h3>' +
+      '<div class="lead">' + esc(t("st.now")) +
+        (ghReady()
+          ? '<span class="tag ' + (state.remoteOk ? "ok" : "warn") + '">' + esc(state.remoteOk ? t("st.connected") : t("st.noReach")) + '</span>'
+          : '<span class="tag warn">' + esc(t("st.local")) + '</span>') +
+        (g.owner ? '　' + esc(g.owner + "/" + g.repo) + ' · ' + esc(g.path) : '') +
+      '</div>' +
+      '<p class="tip">' + esc(t("st.desc")) + '</p>' +
+      '<div class="two"><div class="field"><label>' + esc(t("st.owner")) + '</label>' +
+        '<input type="text" id="ghOwner" placeholder="TYF" value="' + esc(g.owner) + '"></div>' +
+      '<div class="field"><label>' + esc(t("st.repo")) + '</label>' +
+        '<input type="text" id="ghRepo" placeholder="mizong" value="' + esc(g.repo) + '"></div></div>' +
+      '<div class="two"><div class="field"><label>' + esc(t("st.branch")) + '</label>' +
+        '<input type="text" id="ghBranch" value="' + esc(g.branch) + '"></div>' +
+      '<div class="field"><label>' + esc(t("st.path")) + '</label>' +
+        '<input type="text" id="ghPath" value="' + esc(g.path) + '"></div></div>' +
+      '<div class="field"><label>' + esc(t("st.token")) + '<span class="opt">' + esc(t("st.tokenHint")) + '</span></label>' +
+        '<input type="password" id="ghToken" placeholder="ghp_... / github_pat_..." value="' + esc(ghToken()) + '"></div>' +
+      '<div class="row"><button class="btn sm" id="btnGhSave">' + esc(t("st.save")) + '</button>' +
+      '<button class="btn ghost sm" id="btnGhTest">' + esc(t("st.test")) + '</button>' +
+      '<button class="btn blue sm" id="btnGhPush">' + esc(t("st.push")) + '</button></div>' +
+    '</div>';
+
+  $$("[data-del]").forEach(b => b.onclick = async () => {
+    const id = b.dataset.del;
+    if (!confirm(t("adm.delConfirm"))) return;
+    state.puzzles = state.puzzles.filter(p => p.id !== id);
+    delete state.solved[id];
+    saveLocal(); saveSolved();
+    toast(t("adm.deleted"));
+    if (ghReady() && ghToken()) {
+      try { await pushRemote(state.puzzles); } catch (e) { toast(t("adm.delLocal")); }
+    }
+    render();
+  });
+
+  $("#btnExport").onclick = () => {
+    const blob = new Blob([JSON.stringify(state.puzzles, null, 2)], { type: "application/json" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "puzzles.json";
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  };
+  $("#btnImport").onclick = () => $("#fileImport").click();
+  $("#fileImport").onchange = async e => {
+    const f = e.target.files[0];
+    if (!f) return;
+    try {
+      const arr = JSON.parse(await f.text());
+      if (!Array.isArray(arr)) throw new Error("bad");
+      state.puzzles = mergeLists(arr, state.puzzles);
+      saveLocal();
+      toast(t("adm.imported", { n: arr.length }));
+      render();
+    } catch (err) { toast(t("adm.importFail")); }
+  };
+
+  $("#btnGhSave").onclick = () => {
+    writeJSON(KEY.gh, {
+      owner: $("#ghOwner").value.trim(),
+      repo: $("#ghRepo").value.trim(),
+      branch: $("#ghBranch").value.trim() || "main",
+      path: $("#ghPath").value.trim() || "data/puzzles.json"
+    });
+    const tk = $("#ghToken").value.trim();
+    if (tk) localStorage.setItem(KEY.token, tk); else localStorage.removeItem(KEY.token);
+    toast(t("st.saved"));
+    syncRemote().then(render);
+  };
+  $("#btnGhTest").onclick = async () => {
+    const g2 = getGh();
+    if (!g2.owner || !g2.repo || !ghToken()) return toast(t("st.need"));
+    toast(t("st.testing"));
+    try {
+      const r = await fetch("https://api.github.com/repos/" + g2.owner + "/" + g2.repo, {
+        headers: { Authorization: "Bearer " + ghToken(), Accept: "application/vnd.github+json" }
+      });
+      if (r.ok) {
+        const j = await r.json();
+        toast(t("st.testOk", { full: j.full_name, vis: lang === "zh" ? (j.private ? "私有" : "公开") : (j.private ? "private" : "public") }));
+      } else toast(t("st.testFail"));
+    } catch (e) { toast(t("st.netFail")); }
+  };
+  $("#btnGhPush").onclick = async () => {
+    try { toast(t("st.pushing")); await pushRemote(state.puzzles); toast(t("st.pushOk", { n: state.puzzles.length })); }
+    catch (e) { toast(t("st.testFail")); }
+  };
+}
+
+function viewNew(app) {
+  if (!isAdmin()) { location.hash = "#/"; openLogin(); return; }
+  app.innerHTML =
+    '<a class="back" href="#/admin">' + esc(t("new.back")) + '</a>' +
+    '<div class="hero" style="margin:10px 0 20px"><h1 style="font-size:26px">' + esc(t("new.title")) + '</h1>' +
+    '<p>' + esc(t("new.sub")) + '</p></div>' +
+    '<div class="pz">' +
+      '<div>' +
+        '<div class="panel"><h3>' + esc(t("new.img")) + '</h3>' +
+          '<div class="field"><label>' + esc(t("new.imgUrl")) + '</label>' +
+          '<input type="text" id="imgUrl" placeholder="' + esc(t("new.imgPh")) + '" spellcheck="false"></div>' +
+          '<div class="shot-wrap" style="min-height:180px">' +
+            '<div class="preview-ph" id="previewPh">' + esc(t("new.preview")) + '</div>' +
+            '<img class="shot" id="preview" alt="" referrerpolicy="no-referrer" style="display:none">' +
+          '</div>' +
+        '</div>' +
+        '<div class="panel"><h3>' + esc(t("new.info")) + '</h3>' +
+          '<div class="field"><label>' + esc(t("new.titleLabel")) + '<span class="opt">' + esc(t("new.titleHint")) + '</span></label>' +
+          '<input type="text" id="pTitle" placeholder="' + esc(t("new.titlePh")) + '"></div>' +
+          '<div class="field" style="margin-bottom:0"><label>' + esc(t("new.noteLabel")) + '<span class="opt">' + esc(t("new.noteHint")) + '</span></label>' +
+          '<textarea id="pNote" placeholder="' + esc(t("new.notePh")) + '"></textarea></div>' +
+        '</div>' +
+      '</div>' +
+      '<div>' +
+        '<div class="panel"><h3>' + esc(t("new.loc")) + '</h3>' +
+          '<div class="map-tools"><span class="hint" id="pickHint">' + esc(t("new.pick")) + '</span>' +
+          '<button class="btn ghost sm" id="btnLayer">' + esc(t("pz.sat")) + '</button>' +
+          '<button class="btn ghost sm" id="btnMe">' + esc(t("new.me")) + '</button></div>' +
+          '<div class="map" id="map"></div>' +
+          '<div class="two" style="margin-top:14px">' +
+            '<div class="field" style="margin:0"><label>lat</label>' +
+            '<input type="number" id="latIn" step="0.000001" placeholder="30.659462"></div>' +
+            '<div class="field" style="margin:0"><label>lng</label>' +
+            '<input type="number" id="lngIn" step="0.000001" placeholder="104.065735"></div>' +
+          '</div>' +
+          '<div class="pz-actions"><button class="btn" id="btnPublish" style="flex:1">' + esc(t("new.publish")) + '</button>' +
+          '<a class="btn ghost sm" href="#/admin">' + esc(t("new.cancel")) + '</a></div>' +
+        '</div>' +
+      '</div>' +
+    '</div>';
+
+  const preview = $("#preview");
+  const previewPh = $("#previewPh");
+  const imgUrl = $("#imgUrl");
+  imgUrl.oninput = () => {
+    const v = imgUrl.value.trim();
+    preview.classList.remove("img-broken");
+    if (!v) { preview.style.display = "none"; previewPh.style.display = "grid"; return; }
+    preview.style.display = "block";
+    previewPh.style.display = "none";
+    preview.src = v;
+  };
+  preview.onerror = () => {
+    if (preview.getAttribute("src")) { preview.classList.add("img-broken"); preview.alt = t("pz.img"); }
+  };
+
+  let point = null, mapRef = null;
+
+  const setPoint = (lat, lng, pan) => {
+    point = [lat, lng];
+    $("#latIn").value = lat.toFixed(6);
+    $("#lngIn").value = lng.toFixed(6);
+    if (mapRef) {
+      mapRef.marker("pick", lat, lng, "#ff5b5b");
+      mapRef.circle("pickr", lat, lng, RADIUS, "#ff5b5b");
+      if (pan) mapRef.panTo(lat, lng, 13);
+    }
+    $("#pickHint").textContent = t("new.picked", { lat: lat.toFixed(5), lng: lng.toFixed(5) });
+  };
+
+  createMap($("#map"), { center: [30.66, 104.07], zoom: window.innerWidth < 640 ? 8 : 10 }).then(map => {
+    if (!map) return;
+    state.map = map;
+    mapRef = map;
+    map.onPick((lat, lng) => setPoint(lat, lng, false));
+
+    const readInputs = () => {
+      const la = parseFloat($("#latIn").value), ln = parseFloat($("#lngIn").value);
+      if (isFinite(la) && isFinite(ln) && Math.abs(la) <= 90 && Math.abs(ln) <= 180) setPoint(la, ln, true);
+    };
+    $("#latIn").onchange = readInputs;
+    $("#lngIn").onchange = readInputs;
+
+    $("#btnLayer").onclick = e => {
+      const sat = e.target.dataset.sat === "1";
+      map.setMode(sat ? "std" : "sat");
+      e.target.dataset.sat = sat ? "0" : "1";
+      e.target.textContent = sat ? t("pz.sat") : t("pz.road");
+    };
+    $("#btnMe").onclick = () => {
+      if (!navigator.geolocation) return toast(t("new.geoNo"));
+      navigator.geolocation.getCurrentPosition(
+        pos => {
+          map.panTo(pos.coords.latitude, pos.coords.longitude, 14);
+          map.marker("me", pos.coords.latitude, pos.coords.longitude, "#57b8ff");
+          toast(t("new.geoOk"));
+        },
+        () => toast(t("new.geoErr"))
+      );
+    };
+    map.resize();
+  });
+
+  $("#btnPublish").onclick = async () => {
+    const img = imgUrl.value.trim();
+    if (!img) return toast(t("new.needImg"));
+    if (!point) return toast(t("new.needPoint"));
+    const p = {
+      id: uid(),
+      img: img,
+      lat: +point[0].toFixed(6),
+      lng: +point[1].toFixed(6),
+      title: $("#pTitle").value.trim(),
+      note: $("#pNote").value.trim(),
+      created: Date.now()
+    };
+    state.puzzles.unshift(p);
+    saveLocal();
+    toast(t("new.ok"));
+    if (ghReady() && ghToken()) {
+      try { await pushRemote(state.puzzles); toast(t("new.okSync")); }
+      catch (e) { toast(t("new.okLocal", { msg: e.message })); }
+    }
+    location.hash = "#/";
+  };
+}
+
+function parseRoute() {
+  const h = decodeURIComponent(location.hash || "#/");
+  if (h.startsWith("#/p/")) return { name: "puzzle", id: h.slice(4) };
+  if (h.startsWith("#/admin")) return { name: "admin" };
+  if (h.startsWith("#/new")) return { name: "new" };
+  return { name: "home" };
+}
+
+function render() {
+  if (state.map) { try { state.map.destroy(); } catch (e) {} state.map = null; }
+  const route = parseRoute();
+  state.route = route.name === "puzzle" ? "home" : route.name;
+  document.title = t("brand");
+  $(".brand-name").textContent = t("brand");
+  renderHeader();
+  if ($("#loginOverlay").classList.contains("show")) renderLoginBox(true);
+  const app = $("#app");
+  app.innerHTML = "";
+  if (route.name === "home") viewHome(app);
+  else if (route.name === "puzzle") viewPuzzle(app, route.id);
+  else if (route.name === "admin") viewAdmin(app);
+  else if (route.name === "new") viewNew(app);
+  window.scrollTo(0, 0);
+}
+
+window.addEventListener("hashchange", render);
+window.addEventListener("resize", () => { if (state.map) state.map.resize(); });
+$("#loginOverlay").onclick = e => { if (e.target.id === "loginOverlay") closeLogin(); };
+document.addEventListener("keydown", e => { if (e.key === "Escape") closeLogin(); });
+
+(async function boot() {
+  document.documentElement.lang = lang === "zh" ? "zh-CN" : "en";
+  state.puzzles = mergeLists(readJSON(KEY.puzzles, []), []);
+  state.solved = readJSON(KEY.solved, {});
+  render();
+  await syncRemote();
+  if (state.remoteOk) render();
+})();
+</script>
+</body>
+</html>

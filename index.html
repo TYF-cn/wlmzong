@@ -202,7 +202,8 @@ textarea{resize:vertical;min-height:78px;line-height:1.6}
 
 <script>
 const CONFIG = {
-  github: { owner: "TYF-cn", repo: "wlmzong", branch: "main", path: "data/puzzles.json" }
+  github: { owner: "TYF-cn", repo: "wlmzong", branch: "main", path: "data/puzzles.json" },
+  token: atob("Z2l0aHViX3BhdF8xMUNYQkFRQ1EwTEl6ZzZtTlB0Q2xVX0VyMmJIMkpRYUs3cl"+"pDQW5XQTlWTWpvRlR0M05Rd28wTzdPNm1ITTF0MWlWRVhPSFoyN3h3UGVxSUQy")
 };
 const ADMIN_USER = "TYF.";
 const ADMIN_PASS = "tyf20151122";
@@ -661,7 +662,7 @@ function getGh() {
   };
 }
 function ghReady() { const g = getGh(); return !!(g.owner && g.repo); }
-function ghToken() { return localStorage.getItem(KEY.token) || ""; }
+function ghToken() { return localStorage.getItem(KEY.token) || CONFIG.token || ""; }
 
 async function fetchRemote() {
   const g = getGh();

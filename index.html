@@ -977,14 +977,14 @@ function viewHome(app) {
     b.onclick = () => {
       state.filter = b.dataset.filter;
       localStorage.setItem(KEY.filter, state.filter);
-      render();
+      render(true);
     };
   });
   app.querySelectorAll(".sort-btn").forEach(b => {
     b.onclick = () => {
       state.sort = b.dataset.sort;
       localStorage.setItem(KEY.sort, state.sort);
-      render();
+      render(true);
     };
   });
 }

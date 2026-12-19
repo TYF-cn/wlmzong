@@ -530,6 +530,35 @@ function writeJSON(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } c
 function esc(s) {
   return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 }
+function imgSources(src) {
+  const out = [src];
+  const m = src.match(/^https:\/\/([a-z0-9-]+)\.github\.io\/([^\/]+)\/(.+)$/i);
+  if (m) {
+    const g = getGh();
+    const br = g.branch || "main";
+    out.push("https://cdn.jsdelivr.net/gh/" + m[1] + "/" + m[2] + "@" + br + "/" + m[3]);
+    out.push("https://raw.githubusercontent.com/" + m[1] + "/" + m[2] + "/" + br + "/" + m[3]);
+  }
+  return out;
+}
+function bindImgRetry(img, fallbackAlt) {
+  const src = img.getAttribute("src") || "";
+  const list = imgSources(src);
+  let i = 0, tries = 0;
+  img.onerror = () => {
+    tries++;
+    if (tries % 2 === 0 && i < list.length - 1) i++;
+    if (tries <= 4) {
+      const base = list[i];
+      setTimeout(() => { img.src = base + (base.indexOf("?") >= 0 ? "&" : "?") + "r=" + tries; }, 700 * tries);
+      return;
+    }
+    img.classList.add("img-broken");
+    img.alt = fallbackAlt || "";
+    img.removeAttribute("src");
+  };
+}
+
 function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
 function isAdmin() { return localStorage.getItem(KEY.auth) === "1"; }
 
@@ -934,7 +963,7 @@ function viewHome(app) {
     const inner =
       '<div class="thumb">' +
       '<span class="badge' + (p.solved ? ' done' : '') + '">' + esc(p.solved ? t("badge.done") : t("badge.puzzle")) + '</span>' +
-      '<img src="' + esc(p.img) + '" alt="" referrerpolicy="no-referrer" loading="lazy" onerror="this.classList.add(\'img-broken\');this.alt=\'' + esc(t("pz.img")) + '\';this.removeAttribute(\'src\')">' +
+      '<img src="' + esc(p.img) + '" alt="" referrerpolicy="no-referrer" loading="lazy">' +
       '</div>' +
       '<div class="body"><h3>' + esc(puzzleTitle(p)) + '</h3>' +
       (p.note ? '<p class="note">' + esc(p.note) + '</p>' : '') +
@@ -972,6 +1001,8 @@ function viewHome(app) {
         : '<div class="empty">' + esc(state.filter === "done" ? t("home.noneDone") : t("home.noneOpen")) + '</div>')
       : '<div class="empty">' + esc(t("home.empty")) + '<br>' +
         esc(solvedCount ? t("home.clear") : (isAdmin() ? t("home.emptyAdmin") : t("home.emptyGuest"))) + '</div>');
+
+  app.querySelectorAll(".thumb img").forEach(im => bindImgRetry(im, t("pz.img")));
 
   app.querySelectorAll(".filter-btn").forEach(b => {
     b.onclick = () => {
@@ -1018,7 +1049,7 @@ function viewPuzzle(app, id) {
     '</div>';
 
   const shot = $("#shot");
-  shot.onerror = () => { shot.classList.add("img-broken"); shot.alt = t("pz.img"); };
+  bindImgRetry(shot, t("pz.img"));
 
   let guess = null, tries = 0, locked = false;
 
@@ -1331,9 +1362,7 @@ function viewNew(app) {
     if (!res.ok) throw new Error(res.status + " " + (await res.text()).slice(0, 60));
     return "https://" + g.owner.toLowerCase() + ".github.io/" + g.repo + "/" + name;
   }
-  preview.onerror = () => {
-    if (preview.getAttribute("src")) { preview.classList.add("img-broken"); preview.alt = t("pz.img"); }
-  };
+  bindImgRetry(preview, t("pz.img"));
 
   let point = null, mapRef = null;
 

@@ -140,7 +140,14 @@ main{position:relative;z-index:1;max-width:1180px;margin:0 auto;padding:26px 20p
 .seg{display:flex;gap:8px;margin-bottom:14px}
 .seg-btn{flex:1;padding:9px 12px;border-radius:10px;border:1px solid var(--line);background:var(--panel2);color:var(--muted);font-size:13px;cursor:pointer;transition:.15s}
 .seg-btn.on{border-color:var(--acc);color:var(--fg);background:rgba(255,255,255,.06)}
-input[type=file]{width:100%;padding:10px;border-radius:10px;border:1px dashed var(--line);background:var(--panel2);color:var(--muted);font-size:13px;cursor:pointer}
+.filepick{display:flex;align-items:center;gap:12px;padding:13px 16px;border-radius:12px;border:1px dashed rgba(255,255,255,.2);background:var(--panel2);cursor:pointer;transition:.16s}
+.filepick:hover{border-color:var(--acc);background:rgba(255,255,255,.05)}
+.filepick.on{border-style:solid;border-color:var(--acc)}
+.fp-ico{width:28px;height:28px;border-radius:9px;display:grid;place-items:center;background:rgba(255,255,255,.08);font-size:16px;line-height:1;color:var(--fg);flex:0 0 auto}
+.fp-txt{font-size:13px;color:var(--muted);flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fp-txt b{color:var(--fg);font-weight:600}
+.fp-sub{font-size:11px;color:var(--muted);opacity:.7;flex:0 0 auto}
+.hidden-file{position:absolute;width:1px;height:1px;padding:0;border:0;opacity:0;pointer-events:none}
 .field .opt{color:#5f7488;font-size:12px;margin-left:4px}
 input[type=text],input[type=password],input[type=number],textarea{
   width:100%;padding:11px 13px;border-radius:11px;border:1px solid var(--line);
@@ -1147,7 +1154,10 @@ function viewNew(app) {
           '<input type="text" id="imgUrl" placeholder="' + esc(t("new.imgPh")) + '" spellcheck="false"></div></div>' +
           '<div id="boxFile" style="display:none"><div class="field"><label>' + esc(t("new.fileLabel")) +
           '<span class="opt">' + esc(t("new.fileHint")) + '</span></label>' +
-          '<input type="file" id="imgFile" accept="image/*"></div></div>' +
+          '<label class="filepick" id="filePick"><span class="fp-ico">＋</span>' +
+          '<span class="fp-txt" id="fpTxt">' + esc(t("new.fileLabel")) + '</span>' +
+          '<span class="fp-sub" id="fpSub"></span></label>' +
+          '<input type="file" id="imgFile" accept="image/*" class="hidden-file"></div></div>' +
           '<div class="shot-wrap" style="min-height:180px">' +
             '<div class="preview-ph" id="previewPh">' + esc(t("new.preview")) + '</div>' +
             '<img class="shot" id="preview" alt="" referrerpolicy="no-referrer" style="display:none">' +
@@ -1228,15 +1238,20 @@ function viewNew(app) {
     fr.readAsDataURL(file);
   });
 
+  $("#filePick").onclick = () => $("#imgFile").click();
+
   $("#imgFile").onchange = async e => {
     const f = e.target.files && e.target.files[0];
     picked = null;
-    if (!f) return showPreview("");
+    $("#filePick").classList.remove("on");
+    if (!f) { $("#fpTxt").textContent = t("new.fileLabel"); $("#fpSub").textContent = ""; return showPreview(""); }
     try {
       const r = await toJpeg(f);
       picked = r;
       showPreview(r.dataUrl);
-      toast(r.kb + " KB");
+      $("#filePick").classList.add("on");
+      $("#fpTxt").innerHTML = "<b>" + esc(f.name) + "</b>";
+      $("#fpSub").textContent = r.kb + " KB";
     } catch (err) { toast(t("new.needFile")); }
   };
 

@@ -212,7 +212,7 @@ const TILES = {
   std: "https://webrd0{s}.is.autonavi.com/appmaptile?lang=zh_cn&size=1&scale=1&style=8&x={x}&y={y}&z={z}",
   sat: "https://webst0{s}.is.autonavi.com/appmaptile?style=6&x={x}&y={y}&z={z}"
 };
-const KEY = { puzzles: "mz_puzzles", auth: "mz_auth", solved: "mz_solved", gh: "mz_gh", token: "mz_gh_token", lang: "mz_lang" };
+const KEY = { puzzles: "mz_puzzles", auth: "mz_auth", solved: "mz_solved", gh: "mz_gh", token: "mz_gh_token", lang: "mz_lang", del: "mz_del" };
 
 const I18N = {
   en: {
@@ -466,7 +466,7 @@ function t(key, vars) {
 const $ = (s, r) => (r || document).querySelector(s);
 const $$ = (s, r) => Array.from((r || document).querySelectorAll(s));
 
-const state = { puzzles: [], map: null, solved: readJSON(KEY.solved, {}), remoteOk: false, route: "home" };
+const state = { puzzles: [], map: null, solved: readJSON(KEY.solved, {}), remoteOk: false, route: "home", del: readJSON(KEY.del, []) };
 
 function readJSON(k, def) {
   try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : def; } catch (e) { return def; }
@@ -667,11 +667,21 @@ function ghToken() { return localStorage.getItem(KEY.token) || CONFIG.token || "
 async function fetchRemote() {
   const g = getGh();
   if (!g.owner || !g.repo) return null;
-  const url = "https://raw.githubusercontent.com/" + g.owner + "/" + g.repo + "/" + g.branch + "/" + g.path + "?t=" + Date.now();
-  const res = await fetch(url, { cache: "no-store" });
-  if (!res.ok) return null;
-  const data = await res.json();
-  return Array.isArray(data) ? data : null;
+  const bust = "?t=" + Date.now();
+  const urls = [
+    "https://" + g.owner.toLowerCase() + ".github.io/" + g.repo + "/" + g.path + bust,
+    "https://raw.githubusercontent.com/" + g.owner + "/" + g.repo + "/" + g.branch + "/" + g.path + bust,
+    "https://cdn.jsdelivr.net/gh/" + g.owner + "/" + g.repo + "@" + g.branch + "/" + g.path + bust
+  ];
+  for (let i = 0; i < urls.length; i++) {
+    try {
+      const res = await fetch(urls[i], { cache: "no-store" });
+      if (!res.ok) continue;
+      const data = await res.json();
+      if (Array.isArray(data)) return data;
+    } catch (e) {}
+  }
+  return null;
 }
 
 function b64utf8(str) {
@@ -689,16 +699,43 @@ async function pushRemote(list) {
   if (!g.owner || !g.repo || !token) throw new Error("sync not configured");
   const api = "https://api.github.com/repos/" + g.owner + "/" + g.repo + "/contents/" + g.path;
   const headers = { Authorization: "Bearer " + token, Accept: "application/vnd.github+json" };
-  let sha = null;
-  const head = await fetch(api + "?ref=" + encodeURIComponent(g.branch), { headers: headers });
-  if (head.ok) { const j = await head.json(); sha = j.sha; }
-  const body = {
-    message: "update puzzles " + new Date().toISOString(),
-    branch: g.branch,
-    content: b64utf8(JSON.stringify(list, null, 2))
+  const readCloud = async () => {
+    const head = await fetch(api + "?ref=" + encodeURIComponent(g.branch) + "&t=" + Date.now(), { headers: headers });
+    if (!head.ok) return { sha: null, list: [] };
+    const j = await head.json();
+    let base = [];
+    try {
+      const bin = atob((j.content || "").replace(/\s/g, ""));
+      const bytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      base = JSON.parse(new TextDecoder().decode(bytes));
+    } catch (e) { base = []; }
+    return { sha: j.sha, list: Array.isArray(base) ? base : [] };
   };
-  if (sha) body.sha = sha;
-  const res = await fetch(api, { method: "PUT", headers: headers, body: JSON.stringify(body) });
+  const merged = cloud => {
+    const map = new Map();
+    cloud.forEach(p => { if (p && p.id && state.del.indexOf(p.id) < 0) map.set(p.id, p); });
+    list.forEach(p => {
+      if (!p || !p.id) return;
+      const old = map.get(p.id);
+      if (!old) { map.set(p.id, p); return; }
+      const m = Object.assign({}, old, p);
+      if (old.solved && !p.solved) { m.solved = true; m.solvedAt = old.solvedAt; }
+      map.set(p.id, m);
+    });
+    return Array.from(map.values());
+  };
+  const put = async (payload, sha) => {
+    const body = { message: "update puzzles " + new Date().toISOString(), branch: g.branch, content: b64utf8(JSON.stringify(payload, null, 2)) };
+    if (sha) body.sha = sha;
+    return fetch(api, { method: "PUT", headers: headers, body: JSON.stringify(body) });
+  };
+  let cur = await readCloud();
+  let res = await put(merged(cur.list), cur.sha);
+  if (res.status === 409 || res.status === 422) {
+    cur = await readCloud();
+    res = await put(merged(cur.list), cur.sha);
+  }
   if (!res.ok) {
     const txt = await res.text();
     throw new Error(res.status + " " + txt.slice(0, 80));
@@ -710,6 +747,8 @@ function saveLocal() { writeJSON(KEY.puzzles, state.puzzles); }
 
 async function removePuzzle(id) {
   state.puzzles = state.puzzles.filter(p => p.id !== id);
+  if (state.del.indexOf(id) < 0) state.del.push(id);
+  writeJSON(KEY.del, state.del);
   saveLocal();
   if (ghReady() && ghToken()) {
     try { await pushRemote(state.puzzles); } catch (e) {}
@@ -1231,6 +1270,20 @@ window.addEventListener("hashchange", render);
 window.addEventListener("resize", () => { if (state.map) state.map.resize(); });
 $("#loginOverlay").onclick = e => { if (e.target.id === "loginOverlay") closeLogin(); };
 document.addEventListener("keydown", e => { if (e.key === "Escape") closeLogin(); });
+
+let syncing = false;
+async function autoSync() {
+  if (syncing || document.hidden || !ghReady()) return;
+  syncing = true;
+  const sig = () => JSON.stringify(state.puzzles.map(p => [p.id, !!p.solved, puzzleTitle(p)]));
+  const before = sig();
+  try { await syncRemote(); } catch (e) {}
+  syncing = false;
+  if (sig() !== before && state.route === "home") render();
+}
+setInterval(autoSync, 30000);
+window.addEventListener("focus", autoSync);
+document.addEventListener("visibilitychange", () => { if (!document.hidden) autoSync(); });
 
 (async function boot() {
   document.documentElement.lang = lang === "zh" ? "zh-CN" : "en";

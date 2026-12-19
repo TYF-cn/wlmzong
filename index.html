@@ -877,7 +877,7 @@ function renderHeader() {
       localStorage.removeItem(KEY.auth);
       toast(t("auth.bye"));
       if (location.hash.indexOf("#/admin") === 0 || location.hash.indexOf("#/new") === 0) location.hash = "#/";
-      else render();
+      else render(true);
     };
   } else {
     $("#btnLogin").onclick = openLogin;
@@ -918,7 +918,7 @@ function tryLogin() {
     localStorage.setItem(KEY.auth, "1");
     closeLogin();
     toast(t("auth.ok"));
-    render();
+    render(true);
   } else {
     $("#lgErr").textContent = t("lg.err");
   }
@@ -1132,7 +1132,7 @@ function viewAdmin(app) {
 
   $$("[data-undo]").forEach(b => b.onclick = async () => {
     await markUnsolved(b.dataset.undo);
-    render();
+    render(true);
   });
 
   $$("[data-del]").forEach(b => b.onclick = async () => {
@@ -1145,7 +1145,7 @@ function viewAdmin(app) {
     if (ghReady() && ghToken()) {
       try { await pushRemote(state.puzzles); } catch (e) { toast(t("adm.delLocal")); }
     }
-    render();
+    render(true);
   });
 
   $("#btnExport").onclick = () => {
@@ -1166,7 +1166,7 @@ function viewAdmin(app) {
       state.puzzles = mergeLists(arr, state.puzzles);
       saveLocal();
       toast(t("adm.imported", { n: arr.length }));
-      render();
+      render(true);
     } catch (err) { toast(t("adm.importFail")); }
   };
 
@@ -1180,7 +1180,7 @@ function viewAdmin(app) {
     const tk = $("#ghToken").value.trim();
     if (tk) localStorage.setItem(KEY.token, tk); else localStorage.removeItem(KEY.token);
     toast(t("st.saved"));
-    syncRemote().then(render);
+    syncRemote().then(() => render(true));
   };
   $("#btnGhTest").onclick = async () => {
     const g2 = getGh();
@@ -1438,7 +1438,7 @@ function render(keepScroll) {
   window.scrollTo(0, keepScroll ? sy : 0);
 }
 
-window.addEventListener("hashchange", render);
+window.addEventListener("hashchange", () => render());
 window.addEventListener("resize", () => { if (state.map) state.map.resize(); });
 $("#loginOverlay").onclick = e => { if (e.target.id === "loginOverlay") closeLogin(); };
 document.addEventListener("keydown", e => { if (e.key === "Escape") closeLogin(); });

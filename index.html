@@ -79,6 +79,9 @@ main{position:relative;z-index:1;max-width:1180px;margin:0 auto;padding:26px 20p
   transition:transform .18s, border-color .18s, box-shadow .18s; display:flex;flex-direction:column;
 }
 .card:hover{transform:translateY(-3px);border-color:#2c3f55;box-shadow:0 14px 30px rgba(0,0,0,.4)}
+.card.done{opacity:.58;cursor:default}
+.card.done:hover{transform:none;border-color:var(--line);box-shadow:none}
+.card.done:hover .thumb img{transform:none}
 .card .thumb{position:relative;aspect-ratio:4/3;background:var(--panel2);overflow:hidden}
 .card .thumb img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .35s}
 .card:hover .thumb img{transform:scale(1.04)}
@@ -249,11 +252,15 @@ const I18N = {
     "pz.check": "Check answer",
     "pz.reset": "Reset pin",
     "pz.picked": "Pin placed — now hit Check answer",
-    "pz.correct": "Correct! Off by {d} after {t}. This puzzle is now gone for good.",
+    "pz.correct": "Correct! Off by {d} after {t}. Marked as solved.",
     "pz.tryOne": "1 try",
     "pz.tryMany": "{n} tries",
     "pz.wrong": "Not right. Take another look.",
     "pz.none": "Puzzle not found",
+    "pz.solved": "This one is already solved.",
+    "badge.done": "Solved",
+    "home.cardDone": "Solved · closed",
+    "adm.reset": "Mark unsolved",
     "pz.img": "Image failed to load",
     "map.fail": "Map failed to load. Check your connection and refresh.",
     "adm.title": "Admin",
@@ -364,11 +371,15 @@ const I18N = {
     "pz.check": "确认答案",
     "pz.reset": "重新选点",
     "pz.picked": "已选点，点「确认答案」看看对不对",
-    "pz.correct": "答对了！误差 {d}，用了 {t}。这道题已经删掉了。",
+    "pz.correct": "答对了！误差 {d}，用了 {t}。这道题已标记为完成。",
     "pz.tryOne": "1 次",
     "pz.tryMany": "{n} 次",
     "pz.wrong": "选错了，重新找找。",
     "pz.none": "没有找到这道题",
+    "pz.solved": "这道迷踪已经解开了。",
+    "badge.done": "已完成",
+    "home.cardDone": "已完成 · 不能再点",
+    "adm.reset": "标记未解开",
     "pz.img": "图片加载失败",
     "map.fail": "地图加载失败，请检查网络后刷新页面。",
     "adm.title": "管理后台",
@@ -703,6 +714,28 @@ async function removePuzzle(id) {
     try { await pushRemote(state.puzzles); } catch (e) {}
   }
 }
+
+async function markSolved(id) {
+  const p = state.puzzles.find(x => x.id === id);
+  if (!p || p.solved) return;
+  p.solved = true;
+  p.solvedAt = Date.now();
+  saveLocal();
+  if (ghReady() && ghToken()) {
+    try { await pushRemote(state.puzzles); state.remoteOk = true; } catch (e) {}
+  }
+}
+
+async function markUnsolved(id) {
+  const p = state.puzzles.find(x => x.id === id);
+  if (!p || !p.solved) return;
+  delete p.solved;
+  delete p.solvedAt;
+  saveLocal();
+  if (ghReady() && ghToken()) {
+    try { await pushRemote(state.puzzles); state.remoteOk = true; } catch (e) {}
+  }
+}
 function saveSolved() { writeJSON(KEY.solved, state.solved); }
 
 async function syncRemote() {
@@ -797,16 +830,19 @@ function tryLogin() {
 }
 
 function viewHome(app) {
-  const solvedCount = Object.keys(state.solved).length;
+  const solvedCount = state.puzzles.filter(p => p.solved).length;
   const cards = state.puzzles.map(p => {
-    return '<a class="card" href="#/p/' + encodeURIComponent(p.id) + '">' +
+    const inner =
       '<div class="thumb">' +
-      '<span class="badge">' + esc(t("badge.puzzle")) + '</span>' +
+      '<span class="badge' + (p.solved ? ' done' : '') + '">' + esc(p.solved ? t("badge.done") : t("badge.puzzle")) + '</span>' +
       '<img src="' + esc(p.img) + '" alt="" referrerpolicy="no-referrer" loading="lazy" onerror="this.classList.add(\'img-broken\');this.alt=\'' + esc(t("pz.img")) + '\';this.removeAttribute(\'src\')">' +
       '</div>' +
       '<div class="body"><h3>' + esc(puzzleTitle(p)) + '</h3>' +
       (p.note ? '<p class="note">' + esc(p.note) + '</p>' : '') +
-      '<div class="foot">' + esc(t("home.card")) + '</div></div></a>';
+      '<div class="foot">' + esc(p.solved ? t("home.cardDone") : t("home.card")) + '</div></div>';
+    return p.solved
+      ? '<div class="card done">' + inner + '</div>'
+      : '<a class="card" href="#/p/' + encodeURIComponent(p.id) + '">' + inner + '</a>';
   }).join("");
 
   app.innerHTML =
@@ -829,6 +865,10 @@ function viewPuzzle(app, id) {
   const p = state.puzzles.find(x => x.id === id);
   if (!p) {
     app.innerHTML = '<div class="empty">' + esc(t("pz.gone")) + '<br><a class="back" href="#/">' + esc(t("pz.back")) + '</a></div>';
+    return;
+  }
+  if (p.solved) {
+    app.innerHTML = '<div class="empty">' + esc(t("pz.solved")) + '<br><a class="back" href="#/">' + esc(t("pz.back")) + '</a></div>';
     return;
   }
   app.innerHTML =
@@ -866,7 +906,7 @@ function viewPuzzle(app, id) {
       res.className = "result";
       res.textContent = t("pz.picked");
     });
-    $("#btnCheck").onclick = () => {
+    $("#btnCheck").onclick = async () => {
       if (!guess || locked) return;
       tries++;
       const d = dist(guess, [p.lat, p.lng]);
@@ -887,7 +927,7 @@ function viewPuzzle(app, id) {
           state.solved[p.id] = { best: tries, at: Date.now() };
           saveSolved();
         }
-        removePuzzle(p.id);
+        markSolved(p.id);
       } else {
         res.className = "result no";
         res.textContent = t("pz.wrong");
@@ -920,6 +960,8 @@ function viewAdmin(app) {
       '<img src="' + esc(p.img) + '" alt="" referrerpolicy="no-referrer" onerror="this.classList.add(\'img-broken\');this.removeAttribute(\'src\')">' +
       '<div class="txt"><div class="t">' + esc(puzzleTitle(p)) + '</div>' +
       '<div class="m">' + p.lat.toFixed(6) + ", " + p.lng.toFixed(6) + '</div></div>' +
+      (p.solved ? '<span class="tag ok">' + esc(t("badge.done")) + '</span>' : '') +
+      (p.solved ? '<button class="btn ghost sm" data-undo="' + esc(p.id) + '">' + esc(t("adm.reset")) + '</button>' : '') +
       '<a class="btn ghost sm" href="#/p/' + encodeURIComponent(p.id) + '">' + esc(t("adm.preview")) + '</a>' +
       '<button class="btn danger sm" data-del="' + esc(p.id) + '">' + esc(t("adm.delete")) + '</button>' +
     '</div>').join("");
@@ -959,6 +1001,11 @@ function viewAdmin(app) {
       '<button class="btn ghost sm" id="btnGhTest">' + esc(t("st.test")) + '</button>' +
       '<button class="btn blue sm" id="btnGhPush">' + esc(t("st.push")) + '</button></div>' +
     '</div>';
+
+  $$("[data-undo]").forEach(b => b.onclick = async () => {
+    await markUnsolved(b.dataset.undo);
+    render();
+  });
 
   $$("[data-del]").forEach(b => b.onclick = async () => {
     const id = b.dataset.del;

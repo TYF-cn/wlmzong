@@ -140,7 +140,13 @@ main{position:relative;z-index:1;max-width:1180px;margin:0 auto;padding:26px 20p
 .seg{display:flex;gap:8px;margin-bottom:14px}
 .seg-btn{flex:1;padding:9px 12px;border-radius:10px;border:1px solid var(--line);background:var(--panel2);color:var(--muted);font-size:13px;cursor:pointer;transition:.15s}
 .seg-btn.on{border-color:var(--acc);color:var(--fg);background:rgba(255,255,255,.06)}
-.field label.filepick{display:flex;flex-direction:row;align-items:center;gap:11px;padding:11px 14px;margin-bottom:0;border-radius:12px;border:1px dashed rgba(255,255,255,.2);background:var(--panel2);cursor:pointer;transition:.16s}
+.field label.filter-bar{display:flex;gap:8px;justify-content:center;margin:22px 0 -6px;flex-wrap:wrap}
+.filter-btn{display:inline-flex;align-items:center;gap:7px;padding:8px 15px;border-radius:999px;border:1px solid var(--line);background:var(--panel2);color:var(--muted);font-size:13px;cursor:pointer;transition:.16s}
+.filter-btn:hover{color:var(--fg);border-color:rgba(255,255,255,.28)}
+.filter-btn.on{color:var(--fg);border-color:var(--acc);background:rgba(255,255,255,.07)}
+.filter-btn i{font-style:normal;font-size:11px;opacity:.6;background:rgba(255,255,255,.09);border-radius:999px;padding:1px 6px}
+.filter-btn.on i{opacity:.95}
+.filepick{display:flex;flex-direction:row;align-items:center;gap:11px;padding:11px 14px;margin-bottom:0;border-radius:12px;border:1px dashed rgba(255,255,255,.2);background:var(--panel2);cursor:pointer;transition:.16s}
 .field label.filepick:hover{border-color:var(--acc);background:rgba(255,255,255,.05)}
 .field label.filepick.on{border-style:solid;border-color:var(--acc)}
 .fp-ico{width:28px;height:28px;border-radius:9px;display:grid;place-items:center;background:rgba(255,255,255,.08);font-size:16px;line-height:1;color:var(--fg);flex:0 0 auto}
@@ -223,7 +229,7 @@ const TILES = {
   std: "https://webrd0{s}.is.autonavi.com/appmaptile?lang=zh_cn&size=1&scale=1&style=8&x={x}&y={y}&z={z}",
   sat: "https://webst0{s}.is.autonavi.com/appmaptile?style=6&x={x}&y={y}&z={z}"
 };
-const KEY = { puzzles: "mz_puzzles", auth: "mz_auth", solved: "mz_solved", gh: "mz_gh", token: "mz_gh_token", lang: "mz_lang", del: "mz_del" };
+const KEY = { puzzles: "mz_puzzles", auth: "mz_auth", solved: "mz_solved", gh: "mz_gh", token: "mz_gh_token", lang: "mz_lang", del: "mz_del", filter: "mz_filter" };
 
 const I18N = {
   en: {
@@ -271,6 +277,11 @@ const I18N = {
     "pz.none": "Puzzle not found",
     "pz.solved": "This one is already solved.",
     "badge.done": "Solved",
+    "home.fAll": "All",
+    "home.fOpen": "Unsolved",
+    "home.fDone": "Solved",
+    "home.noneOpen": "Nothing left unsolved. Every puzzle is done.",
+    "home.noneDone": "No puzzle solved yet. Go crack one.",
     "home.cardDone": "Solved · closed",
     "adm.reset": "Mark unsolved",
     "pz.img": "Image failed to load",
@@ -397,6 +408,11 @@ const I18N = {
     "pz.none": "没有找到这道题",
     "pz.solved": "这道迷踪已经解开了。",
     "badge.done": "已完成",
+    "home.fAll": "全部",
+    "home.fOpen": "未完成",
+    "home.fDone": "已完成",
+    "home.noneOpen": "没有未完成的题了，全都解开了。",
+    "home.noneDone": "还没有人解开过题，去试试。",
     "home.cardDone": "已完成 · 不能再点",
     "adm.reset": "标记未解开",
     "pz.img": "图片加载失败",
@@ -491,7 +507,7 @@ function t(key, vars) {
 const $ = (s, r) => (r || document).querySelector(s);
 const $$ = (s, r) => Array.from((r || document).querySelectorAll(s));
 
-const state = { puzzles: [], map: null, solved: readJSON(KEY.solved, {}), remoteOk: false, route: "home", del: readJSON(KEY.del, []) };
+const state = { puzzles: [], map: null, solved: readJSON(KEY.solved, {}), remoteOk: false, route: "home", del: readJSON(KEY.del, []), filter: localStorage.getItem(KEY.filter) || "open" };
 
 function readJSON(k, def) {
   try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : def; } catch (e) { return def; }
@@ -896,7 +912,8 @@ function tryLogin() {
 
 function viewHome(app) {
   const solvedCount = state.puzzles.filter(p => p.solved).length;
-  const cards = state.puzzles.map(p => {
+  const list = state.puzzles.filter(p => state.filter === "all" ? true : state.filter === "done" ? p.solved : !p.solved);
+  const cards = list.map(p => {
     const inner =
       '<div class="thumb">' +
       '<span class="badge' + (p.solved ? ' done' : '') + '">' + esc(p.solved ? t("badge.done") : t("badge.puzzle")) + '</span>' +
@@ -914,6 +931,12 @@ function viewHome(app) {
     '<section class="hero">' +
     '<h1>' + esc(t("home.h1")) + '</h1>' +
     '<p>' + esc(t("home.p")) + '</p>' +
+    '<div class="filter-bar">' +
+    [["open", t("home.fOpen")], ["done", t("home.fDone")], ["all", t("home.fAll")]].map(f =>
+      '<button class="filter-btn' + (state.filter === f[0] ? ' on' : '') + '" data-filter="' + f[0] + '">' + esc(f[1]) +
+      '<i>' + (f[0] === "all" ? state.puzzles.length : f[0] === "done" ? solvedCount : state.puzzles.length - solvedCount) + '</i></button>'
+    ).join("") +
+    '</div>' +
     '<div class="stats">' +
     '<div class="stat">' + esc(t("home.puzzles")) + '<b>' + state.puzzles.length + '</b></div>' +
     '<div class="stat">' + esc(t("home.solved")) + '<b>' + solvedCount + '</b></div>' +
@@ -921,9 +944,19 @@ function viewHome(app) {
     (ghReady() ? '<div class="stat">' + esc(t("home.data")) + '<b>' + esc(state.remoteOk ? t("data.cloud") : t("data.cache")) + '</b></div>' : '') +
     '</div></section>' +
     (state.puzzles.length
-      ? '<div class="grid">' + cards + '</div>'
+      ? (list.length
+        ? '<div class="grid">' + cards + '</div>'
+        : '<div class="empty">' + esc(state.filter === "done" ? t("home.noneDone") : t("home.noneOpen")) + '</div>')
       : '<div class="empty">' + esc(t("home.empty")) + '<br>' +
         esc(solvedCount ? t("home.clear") : (isAdmin() ? t("home.emptyAdmin") : t("home.emptyGuest"))) + '</div>');
+
+  app.querySelectorAll(".filter-btn").forEach(b => {
+    b.onclick = () => {
+      state.filter = b.dataset.filter;
+      localStorage.setItem(KEY.filter, state.filter);
+      render();
+    };
+  });
 }
 
 function viewPuzzle(app, id) {

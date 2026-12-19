@@ -140,7 +140,7 @@ main{position:relative;z-index:1;max-width:1180px;margin:0 auto;padding:26px 20p
 .seg{display:flex;gap:8px;margin-bottom:14px}
 .seg-btn{flex:1;padding:9px 12px;border-radius:10px;border:1px solid var(--line);background:var(--panel2);color:var(--muted);font-size:13px;cursor:pointer;transition:.15s}
 .seg-btn.on{border-color:var(--acc);color:var(--fg);background:rgba(255,255,255,.06)}
-.field label.filter-bar{display:flex;gap:10px;justify-content:space-between;align-items:center;margin:22px 0 -6px;flex-wrap:nowrap}
+.filter-bar{display:flex;gap:10px;justify-content:space-between;align-items:center;margin:22px 0 -6px;flex-wrap:nowrap}
 .filter-tabs{display:flex;gap:8px;flex-wrap:wrap;flex:1;min-width:0}
 .sort-tabs{display:flex;gap:6px;flex:0 0 auto}
 .sort-btn{height:34px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:var(--panel2);color:var(--muted);font-size:12.5px;cursor:pointer;transition:.16s;display:grid;place-items:center;white-space:nowrap}
@@ -152,7 +152,7 @@ main{position:relative;z-index:1;max-width:1180px;margin:0 auto;padding:26px 20p
 .filter-btn.on{color:var(--fg);border-color:var(--acc);background:rgba(255,255,255,.07)}
 .filter-btn i{font-style:normal;font-size:11px;opacity:.6;background:rgba(255,255,255,.09);border-radius:999px;padding:1px 6px}
 .filter-btn.on i{opacity:.95}
-.filepick{display:flex;flex-direction:row;align-items:center;gap:11px;padding:11px 14px;margin-bottom:0;border-radius:12px;border:1px dashed rgba(255,255,255,.2);background:var(--panel2);cursor:pointer;transition:.16s}
+.field label.filepick{display:flex;flex-direction:row;align-items:center;gap:11px;padding:11px 14px;margin-bottom:0;border-radius:12px;border:1px dashed rgba(255,255,255,.2);background:var(--panel2);cursor:pointer;transition:.16s}
 .field label.filepick:hover{border-color:var(--acc);background:rgba(255,255,255,.05)}
 .field label.filepick.on{border-style:solid;border-color:var(--acc)}
 .fp-ico{width:28px;height:28px;border-radius:9px;display:grid;place-items:center;background:rgba(255,255,255,.08);font-size:16px;line-height:1;color:var(--fg);flex:0 0 auto}
@@ -857,7 +857,7 @@ function setLang(next) {
   lang = next === "zh" ? "zh" : "en";
   localStorage.setItem(KEY.lang, lang);
   document.documentElement.lang = lang === "zh" ? "zh-CN" : "en";
-  render();
+  render(true);
 }
 
 function renderHeader() {
@@ -1420,7 +1420,8 @@ function parseRoute() {
   return { name: "home" };
 }
 
-function render() {
+function render(keepScroll) {
+  const sy = window.scrollY;
   if (state.map) { try { state.map.destroy(); } catch (e) {} state.map = null; }
   const route = parseRoute();
   state.route = route.name === "puzzle" ? "home" : route.name;
@@ -1434,7 +1435,7 @@ function render() {
   else if (route.name === "puzzle") viewPuzzle(app, route.id);
   else if (route.name === "admin") viewAdmin(app);
   else if (route.name === "new") viewNew(app);
-  window.scrollTo(0, 0);
+  window.scrollTo(0, keepScroll ? sy : 0);
 }
 
 window.addEventListener("hashchange", render);
@@ -1450,7 +1451,7 @@ async function autoSync() {
   const before = sig();
   try { await syncRemote(); } catch (e) {}
   syncing = false;
-  if (sig() !== before && state.route === "home") render();
+  if (sig() !== before && state.route === "home") render(true);
 }
 setInterval(autoSync, 30000);
 window.addEventListener("focus", autoSync);

@@ -224,18 +224,17 @@ textarea{resize:vertical;min-height:78px;line-height:1.6}
 <div class="toast" id="toast"></div>
 
 <script>
-const CONFIG = {
-  github: { owner: "TYF-cn", repo: "wlmzong", branch: "main", path: "data/puzzles.json" },
-  token: atob("Z2l0aHViX3BhdF8xMUNYQkFRQ1EwTEl6ZzZtTlB0Q2xVX0VyMmJIMkpRYUs3cl"+"pDQW5XQTlWTWpvRlR0M05Rd28wTzdPNm1ITTF0MWlWRVhPSFoyN3h3UGVxSUQy")
+const SB = {
+  url: "https://izjnteesunwpoghcpjeo.supabase.co",
+  key: "sb_publishable_x7A1JIcyxQ5cI6hVGdNJ-g_fnEO9Amq",
+  bucket: "img"
 };
-const ADMIN_USER = "TYF.";
-const ADMIN_PASS = "tyf20151122";
 const RADIUS = 300;
 const TILES = {
   std: "https://webrd0{s}.is.autonavi.com/appmaptile?lang=zh_cn&size=1&scale=1&style=8&x={x}&y={y}&z={z}",
   sat: "https://webst0{s}.is.autonavi.com/appmaptile?style=6&x={x}&y={y}&z={z}"
 };
-const KEY = { puzzles: "mz_puzzles", auth: "mz_auth", solved: "mz_solved", gh: "mz_gh", token: "mz_gh_token", lang: "mz_lang", del: "mz_del", filter: "mz_filter", sort: "mz_sort" };
+const KEY = { puzzles: "mz_puzzles", auth: "mz_auth", solved: "mz_solved", sb: "mz_sb", lang: "mz_lang", del: "mz_del", filter: "mz_filter", sort: "mz_sort" };
 
 const I18N = {
   en: {
@@ -249,11 +248,13 @@ const I18N = {
     "auth.bye": "Signed out",
     "lg.title": "Admin login",
     "lg.sub": "Sign in to add or remove puzzles.",
-    "lg.user": "Username",
+    "lg.user": "Email",
+    "lg.userPh": "your admin email",
+    "lg.going": "Signing in…",
     "lg.pass": "Password",
     "lg.go": "Log in",
     "lg.cancel": "Cancel",
-    "lg.err": "Wrong username or password",
+    "lg.err": "Wrong email or password",
     "home.h1": "Look at the photo. Find the spot.",
     "home.p": "Every puzzle is one photo. Drop a pin on the map — within 300 m of the real spot counts as solved. Unlimited tries, take your time.",
     "home.puzzles": "Puzzles",
@@ -312,15 +313,17 @@ const I18N = {
     "adm.importFail": "Import failed: that file is not a puzzle list",
     "st.title": "Storage & sync",
     "st.now": "Now: ",
-    "st.connected": "Connected to GitHub",
-    "st.noReach": "GitHub unreachable, using local",
+    "st.connected": "Connected to Supabase",
+    "st.noReach": "Supabase unreachable, showing local cache",
     "st.local": "This browser only",
-    "st.desc": "With local-only storage, other visitors can't see puzzles you add. To share them, fill in your GitHub repo and a token — publishing commits the puzzle list to a JSON file in the repo, and the home page reads from there.",
+    "st.desc": "Puzzles live in a Supabase database, so every visitor sees the same list and a solved puzzle shows as done for everyone. The key inside this page can only read; adding and deleting needs the admin account.",
     "st.owner": "Repo owner",
     "st.repo": "Repo name",
     "st.branch": "Branch",
     "st.path": "File path",
     "st.token": "GitHub token",
+    "st.proxy": "Proxy address",
+    "st.proxyHint": "Cloudflare Worker URL; when filled the token is no longer needed",
     "st.tokenHint": "stored in this browser only, used to commit the file",
     "st.save": "Save",
     "st.test": "Test connection",
@@ -384,11 +387,13 @@ const I18N = {
     "auth.bye": "已退出登录",
     "lg.title": "管理员登录",
     "lg.sub": "登录后可以新增、删除迷踪题。",
-    "lg.user": "用户名",
+    "lg.user": "邮箱",
+    "lg.userPh": "管理员邮箱",
+    "lg.going": "登录中…",
     "lg.pass": "密码",
     "lg.go": "登录",
     "lg.cancel": "取消",
-    "lg.err": "用户名或密码不对",
+    "lg.err": "邮箱或密码错误",
     "home.h1": "看图片，把位置找出来",
     "home.p": "每道题只有一张照片。在地图上点出你判断的位置，误差在 300 米以内就算解开。次数不限，可以慢慢推。",
     "home.puzzles": "题目",
@@ -447,15 +452,17 @@ const I18N = {
     "adm.importFail": "导入失败：文件不是有效的题目 JSON",
     "st.title": "存储与同步",
     "st.now": "现在：",
-    "st.connected": "已连接 GitHub",
-    "st.noReach": "GitHub 未连上，先用本地",
+    "st.connected": "已连接 Supabase",
+    "st.noReach": "Supabase 没连上，先显示本地缓存",
     "st.local": "仅存在这台浏览器",
-    "st.desc": "只存在本机时，别人打开网站看不到你加的题。要让所有人都能看到，就填上自己的 GitHub 仓库和一个令牌，点发布时会自动把题目提交到仓库里的 JSON 文件，首页会从那里读。",
+    "st.desc": "题目都存在 Supabase 数据库里，所有人打开看到的是同一份列表；一道题被解开后，所有人看到的都是已完成。页面里内置的 key 只能读，增加和删除需要管理员账号登录。",
     "st.owner": "仓库 owner",
     "st.repo": "仓库名",
     "st.branch": "分支",
     "st.path": "文件路径",
     "st.token": "GitHub 令牌",
+    "st.proxy": "代理地址",
+    "st.proxyHint": "填了 Cloudflare Worker 地址就不再需要 token",
     "st.tokenHint": "只存在这台浏览器，用来提交文件",
     "st.save": "保存设置",
     "st.test": "测试连接",
@@ -534,8 +541,7 @@ function imgSources(src) {
   const out = [src];
   const m = src.match(/^https:\/\/([a-z0-9-]+)\.github\.io\/([^\/]+)\/(.+)$/i);
   if (m) {
-    const g = getGh();
-    const br = g.branch || "main";
+    const br = "main";
     out.push("https://cdn.jsdelivr.net/gh/" + m[1] + "/" + m[2] + "@" + br + "/" + m[3]);
     out.push("https://raw.githubusercontent.com/" + m[1] + "/" + m[2] + "/" + br + "/" + m[3]);
   }
@@ -560,7 +566,6 @@ function bindImgRetry(img, fallbackAlt) {
 }
 
 function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
-function isAdmin() { return localStorage.getItem(KEY.auth) === "1"; }
 
 let toastTimer = null;
 function toast(msg) {
@@ -735,108 +740,143 @@ function mergeLists(remote, local) {
   return out.filter(p => p.img && typeof p.lat === "number" && typeof p.lng === "number");
 }
 
-function getGh() {
-  const base = CONFIG.github || {};
-  const over = readJSON(KEY.gh, {}) || {};
+function sbReady() { return !!(SB.url && SB.key); }
+function sbSession() {
+  const s = readJSON(KEY.sb, null);
+  return s && s.access_token ? s : null;
+}
+function isAdmin() { return !!sbSession(); }
+let sbRefreshing = null;
+async function sbEnsure() {
+  const s = sbSession();
+  if (!s || !s.refresh_token) return s;
+  if (!s.expires_at || Date.now() < s.expires_at - 120000) return s;
+  if (!sbRefreshing) {
+    sbRefreshing = (async () => {
+      try {
+        const r = await fetch(SB.url + "/auth/v1/token?grant_type=refresh_token", {
+          method: "POST",
+          headers: { apikey: SB.key, "Content-Type": "application/json" },
+          body: JSON.stringify({ refresh_token: s.refresh_token })
+        });
+        const j = await r.json();
+        if (!r.ok || !j.access_token) { sbSignOut(); return null; }
+        const next = { access_token: j.access_token, refresh_token: j.refresh_token || s.refresh_token, expires_at: Date.now() + (j.expires_in || 3600) * 1000 };
+        writeJSON(KEY.sb, next);
+        return next;
+      } catch (e) {
+        return s;
+      } finally {
+        sbRefreshing = null;
+      }
+    })();
+  }
+  return await sbRefreshing;
+}
+function sbSignOut() { localStorage.removeItem(KEY.sb); }
+async function sbSignIn(email, pass) {
+  const r = await fetch(SB.url + "/auth/v1/token?grant_type=password", {
+    method: "POST",
+    headers: { apikey: SB.key, "Content-Type": "application/json" },
+    body: JSON.stringify({ email: email, password: pass })
+  });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok || !j.access_token) throw new Error(j.error_description || j.msg || ("auth " + r.status));
+  writeJSON(KEY.sb, {
+    access_token: j.access_token,
+    refresh_token: j.refresh_token,
+    expires_at: Date.now() + (j.expires_in || 3600) * 1000
+  });
+  return true;
+}
+async function sbFetch(path, opts) {
+  const o = opts || {};
+  const h = Object.assign({ apikey: SB.key }, o.headers || {});
+  const s = await sbEnsure();
+  if (s && s.access_token) h.Authorization = "Bearer " + s.access_token;
+  o.headers = h;
+  const r = await fetch(SB.url + path, o);
+  if (r.status === 401 && sbSession()) { sbSignOut(); }
+  return r;
+}
+function rowToPuzzle(r) {
+  const p = {
+    id: r.id,
+    img: r.img || "",
+    lat: +r.lat,
+    lng: +r.lng,
+    title: r.title || "",
+    note: r.note || "",
+    created: +r.created || 0
+  };
+  if (r.solved) {
+    p.solved = true;
+    if (r.solved_at) p.solvedAt = +r.solved_at;
+  }
+  return p;
+}
+function puzzleToRow(p) {
   return {
-    owner: (over.owner || base.owner || "").trim(),
-    repo: (over.repo || base.repo || "").trim(),
-    branch: (over.branch || base.branch || "main").trim(),
-    path: (over.path || base.path || "data/puzzles.json").trim()
+    id: p.id,
+    img: p.img,
+    lat: p.lat,
+    lng: p.lng,
+    title: p.title || "",
+    note: p.note || "",
+    created: p.created || Date.now(),
+    solved: !!p.solved,
+    solved_at: p.solved ? (p.solvedAt || Date.now()) : null
   };
 }
-function ghReady() { const g = getGh(); return !!(g.owner && g.repo); }
-function ghToken() { return localStorage.getItem(KEY.token) || CONFIG.token || ""; }
+async function sbErr(r) {
+  let txt = "";
+  try { txt = await r.text(); } catch (e) {}
+  return new Error(r.status + " " + txt.slice(0, 120));
+}
 
 async function fetchRemote() {
-  const g = getGh();
-  if (!g.owner || !g.repo) return null;
-  const bust = "?t=" + Date.now();
-  const urls = [
-    "https://" + g.owner.toLowerCase() + ".github.io/" + g.repo + "/" + g.path + bust,
-    "https://raw.githubusercontent.com/" + g.owner + "/" + g.repo + "/" + g.branch + "/" + g.path + bust,
-    "https://cdn.jsdelivr.net/gh/" + g.owner + "/" + g.repo + "@" + g.branch + "/" + g.path + bust
-  ];
-  for (let i = 0; i < urls.length; i++) {
-    try {
-      const res = await fetch(urls[i], { cache: "no-store" });
-      if (!res.ok) continue;
-      const data = await res.json();
-      if (Array.isArray(data)) return data;
-    } catch (e) {}
-  }
-  return null;
+  const r = await sbFetch("/rest/v1/puzzles?select=*&order=created.asc");
+  if (!r.ok) throw await sbErr(r);
+  const data = await r.json();
+  return Array.isArray(data) ? data.map(rowToPuzzle) : null;
 }
 
-function b64utf8(str) {
-  const bytes = new TextEncoder().encode(str);
-  let bin = "";
-  const chunk = 0x8000;
-  for (let i = 0; i < bytes.length; i += chunk) {
-    bin += String.fromCharCode.apply(null, bytes.subarray(i, i + chunk));
-  }
-  return btoa(bin);
-}
-
-async function pushRemote(list) {
-  const g = getGh(), token = ghToken();
-  if (!g.owner || !g.repo || !token) throw new Error("sync not configured");
-  const api = "https://api.github.com/repos/" + g.owner + "/" + g.repo + "/contents/" + g.path;
-  const headers = { Authorization: "Bearer " + token, Accept: "application/vnd.github+json" };
-  const readCloud = async () => {
-    const head = await fetch(api + "?ref=" + encodeURIComponent(g.branch) + "&t=" + Date.now(), { headers: headers });
-    if (!head.ok) return { sha: null, list: [] };
-    const j = await head.json();
-    let base = [];
-    try {
-      const bin = atob((j.content || "").replace(/\s/g, ""));
-      const bytes = new Uint8Array(bin.length);
-      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-      base = JSON.parse(new TextDecoder().decode(bytes));
-    } catch (e) { base = []; }
-    return { sha: j.sha, list: Array.isArray(base) ? base : [] };
-  };
-  const merged = cloud => {
-    const map = new Map();
-    cloud.forEach(p => { if (p && p.id && state.del.indexOf(p.id) < 0) map.set(p.id, p); });
-    list.forEach(p => {
-      if (!p || !p.id) return;
-      const old = map.get(p.id);
-      if (!old) { map.set(p.id, p); return; }
-      const m = Object.assign({}, old, p);
-      if (old.solved && !p.solved) { m.solved = true; m.solvedAt = old.solvedAt; }
-      map.set(p.id, m);
-    });
-    return Array.from(map.values());
-  };
-  const put = async (payload, sha) => {
-    const body = { message: "update puzzles " + new Date().toISOString(), branch: g.branch, content: b64utf8(JSON.stringify(payload, null, 2)) };
-    if (sha) body.sha = sha;
-    return fetch(api, { method: "PUT", headers: headers, body: JSON.stringify(body) });
-  };
-  let cur = await readCloud();
-  let res = await put(merged(cur.list), cur.sha);
-  if (res.status === 409 || res.status === 422) {
-    cur = await readCloud();
-    res = await put(merged(cur.list), cur.sha);
-  }
-  if (!res.ok) {
-    const txt = await res.text();
-    throw new Error(res.status + " " + txt.slice(0, 80));
-  }
+async function addPuzzle(p) {
+  const r = await sbFetch("/rest/v1/puzzles", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Prefer: "return=minimal" },
+    body: JSON.stringify([puzzleToRow(p)])
+  });
+  if (!r.ok) throw await sbErr(r);
   state.remoteOk = true;
 }
 
-function saveLocal() { writeJSON(KEY.puzzles, state.puzzles); }
+async function deletePuzzle(id) {
+  const r = await sbFetch("/rest/v1/puzzles?id=eq." + encodeURIComponent(id), { method: "DELETE" });
+  if (!r.ok) throw await sbErr(r);
+  state.remoteOk = true;
+}
+
+async function patchSolved(id, solved) {
+  const r = await sbFetch("/rest/v1/puzzles?id=eq." + encodeURIComponent(id), {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json", Prefer: "return=minimal" },
+    body: JSON.stringify({ solved: !!solved, solved_at: solved ? Date.now() : null })
+  });
+  if (!r.ok) throw await sbErr(r);
+  state.remoteOk = true;
+}
+
+async function saveLocal() { writeJSON(KEY.puzzles, state.puzzles); }
 
 async function removePuzzle(id) {
+  const before = state.puzzles;
   state.puzzles = state.puzzles.filter(p => p.id !== id);
-  if (state.del.indexOf(id) < 0) state.del.push(id);
-  writeJSON(KEY.del, state.del);
-  saveLocal();
-  if (ghReady() && ghToken()) {
-    try { await pushRemote(state.puzzles); } catch (e) {}
-  }
+  delete state.solved[id];
+  writeJSON(KEY.solved, state.solved);
+  await saveLocal();
+  if (!sbReady()) return;
+  try { await deletePuzzle(id); } catch (e) { state.puzzles = before; await saveLocal(); throw e; }
 }
 
 async function markSolved(id) {
@@ -844,10 +884,15 @@ async function markSolved(id) {
   if (!p || p.solved) return;
   p.solved = true;
   p.solvedAt = Date.now();
-  saveLocal();
-  if (ghReady() && ghToken()) {
-    try { await pushRemote(state.puzzles); state.remoteOk = true; } catch (e) {}
-  }
+  await saveLocal();
+  try {
+    const r = await sbFetch("/rest/v1/rpc/mark_solved", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ p_id: id })
+    });
+    if (r.ok) state.remoteOk = true;
+  } catch (e) {}
 }
 
 async function markUnsolved(id) {
@@ -855,23 +900,23 @@ async function markUnsolved(id) {
   if (!p || !p.solved) return;
   delete p.solved;
   delete p.solvedAt;
-  saveLocal();
-  if (ghReady() && ghToken()) {
-    try { await pushRemote(state.puzzles); state.remoteOk = true; } catch (e) {}
-  }
+  await saveLocal();
+  try { await patchSolved(id, false); } catch (e) {}
 }
 function saveSolved() { writeJSON(KEY.solved, state.solved); }
 
 async function syncRemote() {
-  if (!ghReady()) return;
+  if (!sbReady()) return;
   try {
     const remote = await fetchRemote();
     if (remote) {
-      state.puzzles = mergeLists(remote, state.puzzles.filter(p => !remote.some(r => r.id === p.id)));
-      saveLocal();
+      state.puzzles = remote;
+      await saveLocal();
       state.remoteOk = true;
     }
-  } catch (e) {}
+  } catch (e) {
+    state.remoteOk = false;
+  }
 }
 
 function tryText(n) {
@@ -903,7 +948,7 @@ function renderHeader() {
   $("#btnLang").onclick = () => setLang(lang === "zh" ? "en" : "zh");
   if (admin) {
     $("#btnOut").onclick = () => {
-      localStorage.removeItem(KEY.auth);
+      sbSignOut();
       toast(t("auth.bye"));
       if (location.hash.indexOf("#/admin") === 0 || location.hash.indexOf("#/new") === 0) location.hash = "#/";
       else render(true);
@@ -920,7 +965,7 @@ function renderLoginBox(keepUser) {
     '<h2>' + esc(t("lg.title")) + '</h2>' +
     '<p class="sub">' + esc(t("lg.sub")) + '</p>' +
     '<div class="field"><label>' + esc(t("lg.user")) + '</label>' +
-    '<input type="text" id="lgUser" autocomplete="username" spellcheck="false"></div>' +
+    '<input type="text" id="lgUser" autocomplete="username" spellcheck="false" placeholder="' + esc(t("lg.userPh")) + '"></div>' +
     '<div class="field"><label>' + esc(t("lg.pass")) + '</label>' +
     '<input type="password" id="lgPass" autocomplete="current-password"></div>' +
     '<div class="err" id="lgErr"></div>' +
@@ -940,16 +985,21 @@ function openLogin() {
 }
 function closeLogin() { $("#loginOverlay").classList.remove("show"); }
 
-function tryLogin() {
+async function tryLogin() {
   const u = ($("#lgUser").value || "").trim();
   const p = $("#lgPass").value || "";
-  if (u === ADMIN_USER && p === ADMIN_PASS) {
-    localStorage.setItem(KEY.auth, "1");
+  const btn = $("#lgGo");
+  if (!u || !p) { $("#lgErr").textContent = t("lg.err"); return; }
+  if (btn) { btn.disabled = true; btn.textContent = t("lg.going"); }
+  try {
+    await sbSignIn(u, p);
     closeLogin();
     toast(t("auth.ok"));
+    await syncRemote();
     render(true);
-  } else {
+  } catch (e) {
     $("#lgErr").textContent = t("lg.err");
+    if (btn) { btn.disabled = false; btn.textContent = t("lg.go"); }
   }
 }
 
@@ -993,7 +1043,7 @@ function viewHome(app) {
     '<div class="stat">' + esc(t("home.puzzles")) + '<b>' + state.puzzles.length + '</b></div>' +
     '<div class="stat">' + esc(t("home.solved")) + '<b>' + solvedCount + '</b></div>' +
     '<div class="stat">' + esc(t("home.radius")) + '<b>' + t("time.m", { n: RADIUS }) + '</b></div>' +
-    (ghReady() ? '<div class="stat">' + esc(t("home.data")) + '<b>' + esc(state.remoteOk ? t("data.cloud") : t("data.cache")) + '</b></div>' : '') +
+    (sbReady() ? '<div class="stat">' + esc(t("home.data")) + '<b>' + esc(state.remoteOk ? t("data.cloud") : t("data.cache")) + '</b></div>' : '') +
     '</div></section>' +
     (state.puzzles.length
       ? (list.length
@@ -1113,7 +1163,6 @@ function viewPuzzle(app, id) {
 
 function viewAdmin(app) {
   if (!isAdmin()) { location.hash = "#/"; openLogin(); return; }
-  const g = getGh();
   const rows = state.puzzles.map(p =>
     '<div class="admin-item">' +
       '<img src="' + esc(p.img) + '" alt="" referrerpolicy="no-referrer" onerror="this.classList.add(\'img-broken\');this.removeAttribute(\'src\')">' +
@@ -1140,25 +1189,12 @@ function viewAdmin(app) {
     '</div>' +
     '<div class="panel"><h3>' + esc(t("st.title")) + '</h3>' +
       '<div class="lead">' + esc(t("st.now")) +
-        (ghReady()
-          ? '<span class="tag ' + (state.remoteOk ? "ok" : "warn") + '">' + esc(state.remoteOk ? t("st.connected") : t("st.noReach")) + '</span>'
-          : '<span class="tag warn">' + esc(t("st.local")) + '</span>') +
-        (g.owner ? '　' + esc(g.owner + "/" + g.repo) + ' · ' + esc(g.path) : '') +
+        '<span class="tag ' + (state.remoteOk ? "ok" : "warn") + '">' + esc(state.remoteOk ? t("st.connected") : t("st.noReach")) + '</span>' +
+        '　' + esc(SB.url.replace("https://", "")) +
       '</div>' +
       '<p class="tip">' + esc(t("st.desc")) + '</p>' +
-      '<div class="two"><div class="field"><label>' + esc(t("st.owner")) + '</label>' +
-        '<input type="text" id="ghOwner" placeholder="TYF" value="' + esc(g.owner) + '"></div>' +
-      '<div class="field"><label>' + esc(t("st.repo")) + '</label>' +
-        '<input type="text" id="ghRepo" placeholder="mizong" value="' + esc(g.repo) + '"></div></div>' +
-      '<div class="two"><div class="field"><label>' + esc(t("st.branch")) + '</label>' +
-        '<input type="text" id="ghBranch" value="' + esc(g.branch) + '"></div>' +
-      '<div class="field"><label>' + esc(t("st.path")) + '</label>' +
-        '<input type="text" id="ghPath" value="' + esc(g.path) + '"></div></div>' +
-      '<div class="field"><label>' + esc(t("st.token")) + '<span class="opt">' + esc(t("st.tokenHint")) + '</span></label>' +
-        '<input type="password" id="ghToken" placeholder="ghp_... / github_pat_..." value="' + esc(ghToken()) + '"></div>' +
-      '<div class="row"><button class="btn sm" id="btnGhSave">' + esc(t("st.save")) + '</button>' +
-      '<button class="btn ghost sm" id="btnGhTest">' + esc(t("st.test")) + '</button>' +
-      '<button class="btn blue sm" id="btnGhPush">' + esc(t("st.push")) + '</button></div>' +
+      '<div class="row"><button class="btn ghost sm" id="btnSbTest">' + esc(t("st.test")) + '</button>' +
+      '<button class="btn ghost sm" id="btnSbPush">' + esc(t("st.push")) + '</button></div>' +
     '</div>';
 
   $$("[data-undo]").forEach(b => b.onclick = async () => {
@@ -1169,12 +1205,11 @@ function viewAdmin(app) {
   $$("[data-del]").forEach(b => b.onclick = async () => {
     const id = b.dataset.del;
     if (!confirm(t("adm.delConfirm"))) return;
-    state.puzzles = state.puzzles.filter(p => p.id !== id);
-    delete state.solved[id];
-    saveLocal(); saveSolved();
-    toast(t("adm.deleted"));
-    if (ghReady() && ghToken()) {
-      try { await pushRemote(state.puzzles); } catch (e) { toast(t("adm.delLocal")); }
+    try {
+      await removePuzzle(id);
+      toast(t("adm.deleted"));
+    } catch (e) {
+      toast(t("adm.delLocal"));
     }
     render(true);
   });
@@ -1201,35 +1236,18 @@ function viewAdmin(app) {
     } catch (err) { toast(t("adm.importFail")); }
   };
 
-  $("#btnGhSave").onclick = () => {
-    writeJSON(KEY.gh, {
-      owner: $("#ghOwner").value.trim(),
-      repo: $("#ghRepo").value.trim(),
-      branch: $("#ghBranch").value.trim() || "main",
-      path: $("#ghPath").value.trim() || "data/puzzles.json"
-    });
-    const tk = $("#ghToken").value.trim();
-    if (tk) localStorage.setItem(KEY.token, tk); else localStorage.removeItem(KEY.token);
-    toast(t("st.saved"));
-    syncRemote().then(() => render(true));
-  };
-  $("#btnGhTest").onclick = async () => {
-    const g2 = getGh();
-    if (!g2.owner || !g2.repo || !ghToken()) return toast(t("st.need"));
+  $("#btnSbTest").onclick = async () => {
     toast(t("st.testing"));
     try {
-      const r = await fetch("https://api.github.com/repos/" + g2.owner + "/" + g2.repo, {
-        headers: { Authorization: "Bearer " + ghToken(), Accept: "application/vnd.github+json" }
-      });
-      if (r.ok) {
-        const j = await r.json();
-        toast(t("st.testOk", { full: j.full_name, vis: lang === "zh" ? (j.private ? "私有" : "公开") : (j.private ? "private" : "public") }));
-      } else toast(t("st.testFail"));
+      const r = await sbFetch("/rest/v1/puzzles?select=id&limit=1");
+      if (r.ok) { const n = (await r.json()).length; toast(t("st.testOk", { full: SB.url.replace("https://", ""), vis: lang === "zh" ? (isAdmin() ? "管理员" : "访客") : (isAdmin() ? "admin" : "visitor") })); }
+      else toast(t("st.testFail"));
     } catch (e) { toast(t("st.netFail")); }
   };
-  $("#btnGhPush").onclick = async () => {
-    try { toast(t("st.pushing")); await pushRemote(state.puzzles); toast(t("st.pushOk", { n: state.puzzles.length })); }
+  $("#btnSbPush").onclick = async () => {
+    try { toast(t("st.pushing")); await syncRemote(); toast(t("st.pushOk", { n: state.puzzles.length })); }
     catch (e) { toast(t("st.testFail")); }
+    render(true);
   };
 }
 
@@ -1350,17 +1368,18 @@ function viewNew(app) {
   };
 
   async function uploadImage(b64) {
-    const g = getGh(), token = ghToken();
-    if (!g.owner || !g.repo || !token) throw new Error("token");
-    const name = "img/" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6) + ".jpg";
-    const api = "https://api.github.com/repos/" + g.owner + "/" + g.repo + "/contents/" + name;
-    const res = await fetch(api, {
-      method: "PUT",
-      headers: { Authorization: "Bearer " + token, Accept: "application/vnd.github+json" },
-      body: JSON.stringify({ message: "add image " + name, branch: g.branch, content: b64 })
+    if (!sbReady()) throw new Error("supabase not configured");
+    const name = Date.now().toString(36) + Math.random().toString(36).slice(2, 6) + ".jpg";
+    const bin = atob(b64);
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    const res = await sbFetch("/storage/v1/object/" + SB.bucket + "/" + name, {
+      method: "POST",
+      headers: { "Content-Type": "image/jpeg", "x-upsert": "true", "cache-control": "public, max-age=31536000" },
+      body: bytes
     });
     if (!res.ok) throw new Error(res.status + " " + (await res.text()).slice(0, 60));
-    return "https://" + g.owner.toLowerCase() + ".github.io/" + g.repo + "/" + name;
+    return SB.url + "/storage/v1/object/public/" + SB.bucket + "/" + name;
   }
   bindImgRetry(preview, t("pz.img"));
 
@@ -1430,12 +1449,16 @@ function viewNew(app) {
       note: $("#pNote").value.trim(),
       created: Date.now()
     };
-    state.puzzles.unshift(p);
-    saveLocal();
-    toast(t("new.ok"));
-    if (ghReady() && ghToken()) {
-      try { await pushRemote(state.puzzles); toast(t("new.okSync")); }
-      catch (e) { toast(t("new.okLocal", { msg: e.message })); }
+    const btn = $("#btnPublish");
+    if (btn) btn.disabled = true;
+    try {
+      await addPuzzle(p);
+      state.puzzles.unshift(p);
+      await saveLocal();
+      toast(t("new.okSync"));
+    } catch (e) {
+      if (btn) btn.disabled = false;
+      return toast(t("new.okLocal", { msg: e.message }));
     }
     location.hash = "#/";
   };
@@ -1474,13 +1497,14 @@ document.addEventListener("keydown", e => { if (e.key === "Escape") closeLogin()
 
 let syncing = false;
 async function autoSync() {
-  if (syncing || document.hidden || !ghReady()) return;
+  if (syncing || document.hidden || !sbReady()) return;
   syncing = true;
   const sig = () => JSON.stringify(state.puzzles.map(p => [p.id, !!p.solved, puzzleTitle(p)]));
   const before = sig();
   try { await syncRemote(); } catch (e) {}
   syncing = false;
-  if (sig() !== before && state.route === "home") render(true);
+  const h = location.hash || "#/";
+  if (sig() !== before && (h === "" || h === "#/" || h.indexOf("#/admin") === 0)) render(true);
 }
 setInterval(autoSync, 30000);
 window.addEventListener("focus", autoSync);
@@ -1488,7 +1512,7 @@ document.addEventListener("visibilitychange", () => { if (!document.hidden) auto
 
 (async function boot() {
   document.documentElement.lang = lang === "zh" ? "zh-CN" : "en";
-  state.puzzles = mergeLists(readJSON(KEY.puzzles, []), []);
+  state.puzzles = readJSON(KEY.puzzles, []);
   state.solved = readJSON(KEY.solved, {});
   render();
   await syncRemote();

@@ -304,6 +304,7 @@ const I18N = {
     "adm.export": "Export JSON",
     "adm.import": "Import JSON",
     "adm.preview": "Preview",
+    "adm.edit": "Edit",
     "adm.delete": "Delete",
     "adm.none": "No puzzles yet",
     "adm.delConfirm": "Delete this puzzle?",
@@ -338,6 +339,11 @@ const I18N = {
     "st.pushOk": "{n} puzzles uploaded",
     "new.back": "← Back to admin",
     "new.title": "New puzzle",
+    "new.editTitle": "Edit puzzle",
+    "new.editSub": "Change the photo, the answer spot, the title or the note. Saved puzzles can be edited any time.",
+    "new.save": "Save changes",
+    "new.editOk": "Saved",
+    "new.editFail": "Save failed: {msg}",
     "new.sub": "Paste an image link, click the real spot on the map (or type coordinates), then publish.",
     "new.img": "1. Image",
     "new.imgUrl": "Image URL",
@@ -443,6 +449,7 @@ const I18N = {
     "adm.export": "导出 JSON",
     "adm.import": "导入 JSON",
     "adm.preview": "预览",
+    "adm.edit": "修改",
     "adm.delete": "删除",
     "adm.none": "还没有题目",
     "adm.delConfirm": "删掉这道迷踪？",
@@ -477,6 +484,11 @@ const I18N = {
     "st.pushOk": "已上传 {n} 道题",
     "new.back": "← 返回管理后台",
     "new.title": "新增迷踪",
+    "new.editTitle": "修改迷踪",
+    "new.editSub": "可以改图片、答案位置、标题和简介。已经发布过的题也能随时回来改。",
+    "new.save": "保存修改",
+    "new.editOk": "已保存修改",
+    "new.editFail": "保存失败：{msg}",
     "new.sub": "先填图片链接，再在地图上点出正确位置（也可以直接输经纬度），然后发布。",
     "new.img": "1. 图片",
     "new.imgUrl": "图片链接",
@@ -851,6 +863,16 @@ async function addPuzzle(p) {
   state.remoteOk = true;
 }
 
+async function updatePuzzle(p) {
+  const r = await sbFetch("/rest/v1/puzzles?id=eq." + encodeURIComponent(p.id), {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json", Prefer: "return=minimal" },
+    body: JSON.stringify({ img: p.img, lat: p.lat, lng: p.lng, title: p.title || "", note: p.note || "" })
+  });
+  if (!r.ok) throw await sbErr(r);
+  state.remoteOk = true;
+}
+
 async function deletePuzzle(id) {
   const r = await sbFetch("/rest/v1/puzzles?id=eq." + encodeURIComponent(id), { method: "DELETE" });
   if (!r.ok) throw await sbErr(r);
@@ -939,7 +961,7 @@ function renderHeader() {
   const route = state.route;
   $("#nav").innerHTML =
     '<a href="#/" class="' + (route === "home" ? "on" : "") + '">' + esc(t("nav.home")) + '</a>' +
-    (admin ? '<a href="#/admin" class="' + (route === "admin" || route === "new" ? "on" : "") + '">' + esc(t("nav.admin")) + '</a>' : '');
+    (admin ? '<a href="#/admin" class="' + (route === "admin" || route === "new" || route === "edit" ? "on" : "") + '">' + esc(t("nav.admin")) + '</a>' : '');
   const act = $("#actions");
   act.innerHTML = '<button class="lang-btn" id="btnLang">' + (lang === "zh" ? "EN" : "中文") + '</button>' +
     (admin
@@ -1170,6 +1192,7 @@ function viewAdmin(app) {
       '<div class="m">' + p.lat.toFixed(6) + ", " + p.lng.toFixed(6) + '</div></div>' +
       (p.solved ? '<span class="tag ok">' + esc(t("badge.done")) + '</span>' : '') +
       (p.solved ? '<button class="btn ghost sm" data-undo="' + esc(p.id) + '">' + esc(t("adm.reset")) + '</button>' : '') +
+      '<a class="btn ghost sm" href="#/edit/' + encodeURIComponent(p.id) + '">' + esc(t("adm.edit")) + '</a>' +
       '<a class="btn ghost sm" href="#/p/' + encodeURIComponent(p.id) + '">' + esc(t("adm.preview")) + '</a>' +
       '<button class="btn danger sm" data-del="' + esc(p.id) + '">' + esc(t("adm.delete")) + '</button>' +
     '</div>').join("");
@@ -1251,12 +1274,14 @@ function viewAdmin(app) {
   };
 }
 
-function viewNew(app) {
+function viewNew(app, editId) {
   if (!isAdmin()) { location.hash = "#/"; openLogin(); return; }
+  const ed = editId ? state.puzzles.find(p => p.id === editId) : null;
+  if (editId && !ed) { location.hash = "#/admin"; return; }
   app.innerHTML =
     '<a class="back" href="#/admin">' + esc(t("new.back")) + '</a>' +
-    '<div class="hero" style="margin:10px 0 20px"><h1 style="font-size:26px">' + esc(t("new.title")) + '</h1>' +
-    '<p>' + esc(t("new.sub")) + '</p></div>' +
+    '<div class="hero" style="margin:10px 0 20px"><h1 style="font-size:26px">' + esc(t(ed ? "new.editTitle" : "new.title")) + '</h1>' +
+    '<p>' + esc(t(ed ? "new.editSub" : "new.sub")) + '</p></div>' +
     '<div class="pz">' +
       '<div>' +
         '<div class="panel"><h3>' + esc(t("new.img")) + '</h3>' +
@@ -1294,7 +1319,7 @@ function viewNew(app) {
             '<div class="field" style="margin:0"><label>lng</label>' +
             '<input type="number" id="lngIn" step="0.000001" placeholder="104.065735"></div>' +
           '</div>' +
-          '<div class="pz-actions"><button class="btn" id="btnPublish" style="flex:1">' + esc(t("new.publish")) + '</button>' +
+          '<div class="pz-actions"><button class="btn" id="btnPublish" style="flex:1">' + esc(t(ed ? "new.save" : "new.publish")) + '</button>' +
           '<a class="btn ghost sm" href="#/admin">' + esc(t("new.cancel")) + '</a></div>' +
         '</div>' +
       '</div>' +
@@ -1313,6 +1338,12 @@ function viewNew(app) {
     preview.src = src;
   };
   imgUrl.oninput = () => showPreview(imgUrl.value.trim());
+  if (ed) {
+    imgUrl.value = ed.img || "";
+    showPreview(imgUrl.value.trim());
+    $("#pTitle").value = ed.title || "";
+    $("#pNote").value = ed.note || "";
+  }
 
   const setMode = m => {
     mode = m;
@@ -1401,6 +1432,7 @@ function viewNew(app) {
     if (!map) return;
     state.map = map;
     mapRef = map;
+    if (ed) setPoint(ed.lat, ed.lng, true);
     map.onPick((lat, lng) => setPoint(lat, lng, false));
 
     const readInputs = () => {
@@ -1440,16 +1472,39 @@ function viewNew(app) {
     }
     if (!img) return toast(t("new.needImg"));
     if (!point) return toast(t("new.needPoint"));
+    const title = $("#pTitle").value.trim();
+    const note = $("#pNote").value.trim();
+    const btn = $("#btnPublish");
+    if (ed) {
+      const next = Object.assign({}, ed, {
+        img: img,
+        lat: +point[0].toFixed(6),
+        lng: +point[1].toFixed(6),
+        title: title,
+        note: note
+      });
+      if (btn) btn.disabled = true;
+      try {
+        await updatePuzzle(next);
+      } catch (e) {
+        if (btn) btn.disabled = false;
+        return toast(t("new.editFail", { msg: e.message }));
+      }
+      state.puzzles = state.puzzles.map(x => x.id === ed.id ? next : x);
+      await saveLocal();
+      toast(t("new.editOk"));
+      location.hash = "#/admin";
+      return;
+    }
     const p = {
       id: uid(),
       img: img,
       lat: +point[0].toFixed(6),
       lng: +point[1].toFixed(6),
-      title: $("#pTitle").value.trim(),
-      note: $("#pNote").value.trim(),
+      title: title,
+      note: note,
       created: Date.now()
     };
-    const btn = $("#btnPublish");
     if (btn) btn.disabled = true;
     try {
       await addPuzzle(p);
@@ -1467,6 +1522,7 @@ function viewNew(app) {
 function parseRoute() {
   const h = decodeURIComponent(location.hash || "#/");
   if (h.startsWith("#/p/")) return { name: "puzzle", id: h.slice(4) };
+  if (h.startsWith("#/edit/")) return { name: "edit", id: decodeURIComponent(h.slice(7)) };
   if (h.startsWith("#/admin")) return { name: "admin" };
   if (h.startsWith("#/new")) return { name: "new" };
   return { name: "home" };
@@ -1487,6 +1543,7 @@ function render(keepScroll) {
   else if (route.name === "puzzle") viewPuzzle(app, route.id);
   else if (route.name === "admin") viewAdmin(app);
   else if (route.name === "new") viewNew(app);
+  else if (route.name === "edit") viewNew(app, route.id);
   window.scrollTo(0, keepScroll ? sy : 0);
 }
 

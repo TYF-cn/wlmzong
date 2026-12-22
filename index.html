@@ -882,7 +882,7 @@ function tiffParse(dv, t) {
     if (String(vals[3] || "E").toUpperCase().charAt(0) === "W") lng = -lng;
     if (!isFinite(lat) || !isFinite(lng)) { out.note = "坐标不是有效数字"; return out; }
     if (Math.abs(lat) > 90 || Math.abs(lng) > 180) { out.note = "坐标超出范围"; return out; }
-    if (Math.abs(lat) < 1e-7 && Math.abs(lng) < 1e-7) { out.note = "坐标是 0,0"; return out; }
+    if (Math.abs(lat) < 1e-7 && Math.abs(lng) < 1e-7) { out.note = "坐标是 0,0，多半是转发压缩时被清零"; return out; }
     out.gps = { lat: +lat.toFixed(6), lng: +lng.toFixed(6) };
     return out;
   } catch (err) {
@@ -940,15 +940,15 @@ function exifGps(buf) {
         const sg = off + 4;
         if (dv.getUint32(sg) === 0x45786966 && dv.getUint16(sg + 4) === 0) {
           const r = tiffParse(dv, sg + 6) || tiffParse(dv, sg + 10);
-          if (r && r.gpsTag) return done(r);
-          if (!first && r) first = r;
+          if (r && r.gps) return done(r);
+          if (!first && r && r.gpsTag) first = r;
         }
       }
       off += 2 + size;
     }
-    if (first) return done(first);
     const x = xmpGps(bytes);
     if (x) return { hasExif: true, gpsTag: true, gps: x, note: "" };
+    if (first) return done(first);
     return { hasExif: false, gpsTag: false, gps: null, note: "JPEG 里没有 EXIF 段" };
   }
   const limit = Math.min(bytes.length, 4 * 1024 * 1024) - 16;

@@ -842,7 +842,7 @@ function tiffParse(dv, t) {
     }
     if (!gpsPtr) { out.note = "没有 GPS 指针"; return out; }
     out.gpsTag = true;
-    const vals = {};
+    const vals = {}, raws = {};
     for (const e of readIfd(t + gpsPtr)) {
       const size = tsize(e.type) * e.cnt;
       const base = size <= 4 ? e.vp : t + dv.getUint32(e.vp, le);
@@ -855,15 +855,19 @@ function tiffParse(dv, t) {
         }
         vals[e.tag] = str;
       } else if ((e.type === 5 || e.type === 10) && e.cnt >= 3) {
-        const arr = [];
+        const arr = [], raw = [];
         for (let k = 0; k < 3; k++) {
           const o = base + k * 8;
           if (o + 8 > dv.byteLength) break;
           const num = e.type === 5 ? dv.getUint32(o, le) : dv.getInt32(o, le);
           const den = e.type === 5 ? dv.getUint32(o + 4, le) : dv.getInt32(o + 4, le);
           arr.push(den ? num / den : 0);
+          raw.push(num + "/" + den);
         }
-        if (arr.length === 3) vals[e.tag] = arr;
+        if (arr.length === 3) {
+          vals[e.tag] = arr;
+          raws[e.tag] = raw.join(" ") + " 类型" + e.type;
+        }
       } else if (e.type === 3 && e.cnt >= 3) {
         const arr = [];
         for (let k = 0; k < 3; k++) {
@@ -882,7 +886,10 @@ function tiffParse(dv, t) {
     if (String(vals[3] || "E").toUpperCase().charAt(0) === "W") lng = -lng;
     if (!isFinite(lat) || !isFinite(lng)) { out.note = "坐标不是有效数字"; return out; }
     if (Math.abs(lat) > 90 || Math.abs(lng) > 180) { out.note = "坐标超出范围"; return out; }
-    if (Math.abs(lat) < 1e-7 && Math.abs(lng) < 1e-7) { out.note = "坐标是 0,0，多半是转发压缩时被清零"; return out; }
+    if (Math.abs(lat) < 1e-7 && Math.abs(lng) < 1e-7) {
+      out.note = "坐标是 0,0（原始值 纬 " + (raws[2] || "无") + " / 经 " + (raws[4] || "无") + "）";
+      return out;
+    }
     out.gps = { lat: +lat.toFixed(6), lng: +lng.toFixed(6) };
     return out;
   } catch (err) {

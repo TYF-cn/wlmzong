@@ -177,6 +177,17 @@ textarea{resize:vertical;min-height:78px;line-height:1.6}
 .admin-item .txt{flex:1;min-width:0}
 .admin-item .t{font-size:14px;font-weight:600;margin-bottom:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .admin-item .m{font-size:12px;color:var(--muted);font-family:ui-monospace,Menlo,monospace}
+.admin-item .acts{display:flex;gap:8px;align-items:center;flex:none}
+.admin-item .acts .btn{white-space:nowrap}
+.tip.warn{color:#ffb454}
+@media (max-width:640px){
+  .admin-item{flex-wrap:wrap;align-items:center;padding:10px 12px}
+  .admin-item img{width:64px;height:48px}
+  .admin-item .txt{flex:1 1 auto;order:0}
+  .admin-item .acts{flex:1 1 100%;justify-content:flex-end;flex-wrap:wrap;gap:8px;margin-top:2px}
+  .admin-item .acts .btn{padding:7px 12px;font-size:12.5px}
+  .admin-item .acts .tag{order:-1;margin-right:auto}
+}
 .overlay{position:fixed;inset:0;z-index:100;display:none;place-items:center;padding:20px;background:rgba(4,7,10,.72);backdrop-filter:blur(6px)}
 .overlay.show{display:grid}
 .modal{
@@ -354,7 +365,8 @@ const I18N = {
     "new.editSub": "Change the photo, the answer spot, the title or the note. Saved puzzles can be edited any time.",
     "new.save": "Save changes",
     "new.exifOk": "GPS found in the photo EXIF - pin moved to {lat}, {lng}. Adjust it if needed.",
-    "new.exifNone": "This photo has no GPS in its EXIF. Pick the spot on the map or type the coordinates.",
+    "new.exifNone": "No EXIF block found in this file (not a JPEG or HEIC, or the app stripped it). Pick the spot on the map or type the coordinates.",
+    "new.exifNoGps": "EXIF found, but it carries no GPS. The camera probably had location permission off. Pick the spot on the map or type the coordinates.",
     "new.editOk": "Saved",
     "new.editFail": "Save failed: {msg}",
     "new.sub": "Paste an image link, click the real spot on the map (or type coordinates), then publish.",
@@ -509,7 +521,8 @@ const I18N = {
     "new.editSub": "可以改图片、答案位置、标题和简介。已经发布过的题也能随时回来改。",
     "new.save": "保存修改",
     "new.exifOk": "图片 EXIF 里读到了经纬度，已经帮你钉到 {lat}, {lng}，不对可以自己调。",
-    "new.exifNone": "这张图的 EXIF 里没有经纬度，请自己在地图上选点或者输入经纬度。",
+    "new.exifNone": "这个文件里没找到 EXIF（不是 JPEG 或 HEIC，也可能被微信之类的软件压掉了）。请自己在地图上选点或者输入经纬度。",
+    "new.exifNoGps": "图片有 EXIF，但里面没写经纬度（拍照时相机可能没给定位权限）。请自己在地图上选点或者输入经纬度。",
     "new.editOk": "已保存修改",
     "new.editFail": "保存失败：{msg}",
     "new.sub": "先填图片链接，再在地图上点出正确位置（也可以直接输经纬度），然后发布。",
@@ -702,9 +715,9 @@ function exifTiff(dv, t) {
   return { lat: +lat.toFixed(6), lng: +lng.toFixed(6) };
 }
 function exifGps(buf) {
-  try {
-    const dv = new DataView(buf);
-    if (dv.byteLength < 12 || dv.getUint16(0) !== 0xffd8) return null;
+  const dv = new DataView(buf);
+  const bytes = new Uint8Array(buf);
+  if (bytes.length > 3 && bytes[0] === 0xff && bytes[1] === 0xd8) {
     let off = 2;
     while (off + 4 <= dv.byteLength) {
       if (dv.getUint8(off) !== 0xff) { off++; continue; }
@@ -713,19 +726,42 @@ function exifGps(buf) {
       const size = dv.getUint16(off + 2);
       if (size < 2) break;
       if (marker === 0xe1 && off + 10 <= dv.byteLength) {
-        const s = off + 4;
-        if (dv.getUint32(s) === 0x45786966 && dv.getUint16(s + 4) === 0) {
-          return exifTiff(dv, s + 6);
+        const sg = off + 4;
+        if (dv.getUint32(sg) === 0x45786966 && dv.getUint16(sg + 4) === 0) {
+          return { hasExif: true, gps: exifTiff(dv, sg + 6) };
         }
       }
       off += 2 + size;
     }
-  } catch (e) {}
-  return null;
+    return { hasExif: false, gps: null };
+  }
+  const limit = Math.min(bytes.length, 4 * 1024 * 1024) - 12;
+  for (let i = 0; i < limit; i++) {
+    if (bytes[i] === 0x45 && bytes[i + 1] === 0x78 && bytes[i + 2] === 0x69 && bytes[i + 3] === 0x66 && bytes[i + 4] === 0 && bytes[i + 5] === 0) {
+      const t = i + 6;
+      const a = bytes[t], b = bytes[t + 1], c = bytes[t + 2], d = bytes[t + 3];
+      if ((a === 0x49 && b === 0x49 && c === 0x2a && d === 0) || (a === 0x4d && b === 0x4d && c === 0 && d === 0x2a)) {
+        return { hasExif: true, gps: exifTiff(dv, t) };
+      }
+    }
+  }
+  return { hasExif: false, gps: null };
 }
 async function fileGps(file) {
+  let buf = null;
   try {
-    const buf = await file.arrayBuffer();
+    if (file.arrayBuffer) buf = await file.arrayBuffer();
+  } catch (e) {}
+  if (!buf) {
+    buf = await new Promise(resolve => {
+      const fr = new FileReader();
+      fr.onload = () => resolve(fr.result);
+      fr.onerror = () => resolve(null);
+      fr.readAsArrayBuffer(file);
+    });
+  }
+  if (!buf) return null;
+  try {
     return exifGps(buf);
   } catch (e) {
     return null;
@@ -1347,11 +1383,13 @@ function viewAdmin(app) {
       '<img src="' + esc(p.img) + '" alt="" referrerpolicy="no-referrer" onerror="this.classList.add(\'img-broken\');this.removeAttribute(\'src\')">' +
       '<div class="txt"><div class="t">' + esc(puzzleTitle(p)) + '</div>' +
       '<div class="m">' + p.lat.toFixed(6) + ", " + p.lng.toFixed(6) + '</div></div>' +
+      '<div class="acts">' +
       (p.solved ? '<span class="tag ok">' + esc(t("badge.done")) + '</span>' : '') +
       (p.solved ? '<button class="btn ghost sm" data-undo="' + esc(p.id) + '">' + esc(t("adm.reset")) + '</button>' : '') +
       '<a class="btn ghost sm" href="#/edit/' + encodeURIComponent(p.id) + '">' + esc(t("adm.edit")) + '</a>' +
       '<a class="btn ghost sm" href="#/p/' + encodeURIComponent(p.id) + '">' + esc(t("adm.preview")) + '</a>' +
       '<button class="btn danger sm" data-del="' + esc(p.id) + '">' + esc(t("adm.delete")) + '</button>' +
+      '</div>' +
     '</div>').join("");
 
   app.innerHTML =
@@ -1580,14 +1618,17 @@ function viewNew(app, editId) {
       $("#fpTxt").innerHTML = "<b>" + esc(f.name) + "</b>";
       $("#fpSub").textContent = r.kb + " KB";
     } catch (err) { return toast(t("new.needFile")); }
-    const gps = await fileGps(f);
+    const info = await fileGps(f);
     const tip = $("#exifTip");
-    if (gps) {
-      setPoint(gps.lat, gps.lng, true);
+    if (info && info.gps) {
+      setPoint(info.gps.lat, info.gps.lng, true);
       tip.className = "tip ok";
-      tip.textContent = t("new.exifOk", { lat: gps.lat.toFixed(5), lng: gps.lng.toFixed(5) });
+      tip.textContent = t("new.exifOk", { lat: info.gps.lat.toFixed(5), lng: info.gps.lng.toFixed(5) });
+    } else if (info && info.hasExif) {
+      tip.className = "tip warn";
+      tip.textContent = t("new.exifNoGps");
     } else {
-      tip.className = "tip";
+      tip.className = "tip warn";
       tip.textContent = t("new.exifNone");
     }
   };

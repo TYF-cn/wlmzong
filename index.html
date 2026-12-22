@@ -188,6 +188,19 @@ textarea{resize:vertical;min-height:78px;line-height:1.6}
   .admin-item .acts .btn{padding:7px 12px;font-size:12.5px}
   .admin-item .acts .tag{order:-1;margin-right:auto}
 }
+.viewer{position:fixed;inset:0;z-index:130;display:none;background:#03060a;touch-action:none;overscroll-behavior:contain}
+.viewer.show{display:block}
+.viewer .vstage{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;overflow:hidden;cursor:grab}
+.viewer .vstage:active{cursor:grabbing}
+.viewer .vstage img{max-width:100%;max-height:100%;transform-origin:center center;user-select:none;-webkit-user-drag:none;will-change:transform}
+.viewer .vclose{position:absolute;top:12px;right:12px;width:42px;height:42px;border-radius:50%;border:1px solid rgba(255,255,255,.16);background:rgba(12,18,26,.72);color:#eaf3fa;font-size:24px;line-height:1;display:grid;place-items:center;cursor:pointer;z-index:2}
+.viewer .vtools{position:absolute;left:50%;bottom:18px;transform:translateX(-50%);display:flex;gap:8px;padding:7px 9px;border-radius:999px;background:rgba(12,18,26,.78);border:1px solid rgba(255,255,255,.12);z-index:2}
+.viewer .vtools button{width:38px;height:38px;border-radius:50%;border:0;background:rgba(255,255,255,.07);color:#e6f0f8;font-size:16px;cursor:pointer;display:grid;place-items:center}
+.viewer .vtools button:active{background:rgba(255,255,255,.16)}
+.viewer .vzoom{position:absolute;right:14px;bottom:84px;font-size:12px;color:#93a8bd;background:rgba(12,18,26,.7);padding:3px 8px;border-radius:8px;z-index:2;font-variant-numeric:tabular-nums}
+.shot-wrap{position:relative}
+.shot-wrap .zoom-hint{position:absolute;right:8px;bottom:8px;font-size:11px;color:#0a0f14;background:rgba(255,255,255,.82);border-radius:999px;padding:2px 8px;pointer-events:none}
+img.zoomable{cursor:zoom-in}
 .overlay{position:fixed;inset:0;z-index:100;display:none;place-items:center;padding:20px;background:rgba(4,7,10,.72);backdrop-filter:blur(6px)}
 .overlay.show{display:grid}
 .modal{
@@ -236,6 +249,17 @@ textarea{resize:vertical;min-height:78px;line-height:1.6}
 
 <div class="overlay" id="loginOverlay"><div class="modal" id="loginBox"></div></div>
 <div class="toast" id="toast"></div>
+
+<div class="viewer" id="viewer">
+  <div class="vstage" id="vstage"><img id="vimg" alt="" referrerpolicy="no-referrer"></div>
+  <button class="vclose" id="vclose" aria-label="close">×</button>
+  <div class="vzoom" id="vzoom">100%</div>
+  <div class="vtools">
+    <button id="vout" aria-label="zoom out">−</button>
+    <button id="vin" aria-label="zoom in">+</button>
+    <button id="vreset" aria-label="reset">⟲</button>
+  </div>
+</div>
 
 <script>
 const SB = {
@@ -316,6 +340,7 @@ const I18N = {
     "home.cardDone": "Solved · closed",
     "adm.reset": "Mark unsolved",
     "pz.img": "Image failed to load",
+    "pz.zoom": "Tap to zoom",
     "map.fail": "Map failed to load. Check your connection and refresh.",
     "adm.title": "Admin",
     "adm.sub": "New puzzles show up on the home page right away.",
@@ -472,6 +497,7 @@ const I18N = {
     "home.cardDone": "已完成 · 不能再点",
     "adm.reset": "标记未解开",
     "pz.img": "图片加载失败",
+    "pz.zoom": "点击放大",
     "map.fail": "地图加载失败，请检查网络后刷新页面。",
     "adm.title": "管理后台",
     "adm.sub": "新增的迷踪题会直接出现在首页。",
@@ -614,6 +640,129 @@ function bindImgRetry(img, fallbackAlt) {
 }
 
 function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
+
+const viewEl = $("#viewer");
+const vStage = $("#vstage");
+const vImg = $("#vimg");
+const vZoomLabel = $("#vzoom");
+let vScale = 1, vTx = 0, vTy = 0, vLastDist = 0, vLastTap = 0;
+const vPointers = new Map();
+
+function vApply() {
+  vImg.style.transform = "translate3d(" + vTx + "px," + vTy + "px,0) scale(" + vScale + ")";
+  if (vZoomLabel) vZoomLabel.textContent = Math.round(vScale * 100) + "%";
+}
+function vClamp() {
+  if (vScale <= 1.001) { vScale = 1; vTx = 0; vTy = 0; return; }
+  const r = vStage.getBoundingClientRect();
+  const mx = (r.width * (vScale - 1)) / 2 + 30;
+  const my = (r.height * (vScale - 1)) / 2 + 30;
+  vTx = Math.max(-mx, Math.min(mx, vTx));
+  vTy = Math.max(-my, Math.min(my, vTy));
+}
+function vZoomAt(next, ox, oy) {
+  next = Math.max(1, Math.min(8, next));
+  const k = next / vScale;
+  vTx = ox - (ox - vTx) * k;
+  vTy = oy - (oy - vTy) * k;
+  vScale = next;
+  vClamp();
+  vApply();
+}
+function vCenter() {
+  const r = vStage.getBoundingClientRect();
+  return [r.width / 2, r.height / 2];
+}
+function vReset() { vScale = 1; vTx = 0; vTy = 0; vApply(); }
+function openViewer(src) {
+  if (!src) return;
+  vImg.src = src;
+  vReset();
+  viewEl.classList.add("show");
+  document.body.style.overflow = "hidden";
+}
+function closeViewer() {
+  viewEl.classList.remove("show");
+  document.body.style.overflow = "";
+  vPointers.clear();
+  vLastDist = 0;
+}
+if (viewEl) {
+  $("#vclose").onclick = closeViewer;
+  $("#vin").onclick = () => { const c = vCenter(); vZoomAt(vScale * 1.6, c[0], c[1]); };
+  $("#vout").onclick = () => { const c = vCenter(); vZoomAt(vScale / 1.6, c[0], c[1]); };
+  $("#vreset").onclick = vReset;
+
+  let vPinched = false;
+  vStage.addEventListener("pointerdown", e => {
+    if (vPointers.size === 0) vPinched = false;
+    if (vPointers.size < 2) vStage.setPointerCapture(e.pointerId);
+    vPointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (vPointers.size === 2) {
+      vPinched = true;
+      const p = Array.from(vPointers.values());
+      vLastDist = Math.hypot(p[0].x - p[1].x, p[0].y - p[1].y);
+    }
+  });
+  vStage.addEventListener("pointermove", e => {
+    const prev = vPointers.get(e.pointerId);
+    if (!prev) return;
+    vPointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (vPointers.size >= 2) {
+      const p = Array.from(vPointers.values());
+      const d = Math.hypot(p[0].x - p[1].x, p[0].y - p[1].y);
+      if (vLastDist > 0 && d > 0) {
+        const r = vStage.getBoundingClientRect();
+        const ox = (p[0].x + p[1].x) / 2 - r.left - r.width / 2;
+        const oy = (p[0].y + p[1].y) / 2 - r.top - r.height / 2;
+        vZoomAt(vScale * (d / vLastDist), ox, oy);
+      }
+      vLastDist = d;
+      return;
+    }
+    if (vScale > 1) {
+      vTx += e.clientX - prev.x;
+      vTy += e.clientY - prev.y;
+      vClamp();
+      vApply();
+    }
+  });
+  const vEnd = e => {
+    vPointers.delete(e.pointerId);
+    if (vPointers.size < 2) vLastDist = 0;
+  };
+  vStage.addEventListener("pointerup", vEnd);
+  vStage.addEventListener("pointercancel", vEnd);
+  vStage.addEventListener("wheel", e => {
+    e.preventDefault();
+    const r = vStage.getBoundingClientRect();
+    const ox = e.clientX - r.left - r.width / 2;
+    const oy = e.clientY - r.top - r.height / 2;
+    vZoomAt(vScale * (e.deltaY < 0 ? 1.18 : 1 / 1.18), ox, oy);
+  }, { passive: false });
+  vStage.addEventListener("dblclick", e => {
+    const r = vStage.getBoundingClientRect();
+    const ox = e.clientX - r.left - r.width / 2;
+    const oy = e.clientY - r.top - r.height / 2;
+    if (vScale > 1.05) vReset();
+    else vZoomAt(3, ox, oy);
+  });
+  vStage.addEventListener("pointerup", e => {
+    if (vPinched) { vLastTap = 0; return; }
+    if (vPointers.size > 0) return;
+    if (vScale > 1.05) return;
+    const now = Date.now();
+    if (now - vLastTap < 320) {
+      const r = vStage.getBoundingClientRect();
+      const ox = e.clientX - r.left - r.width / 2;
+      const oy = e.clientY - r.top - r.height / 2;
+      vZoomAt(3, ox, oy);
+      vLastTap = 0;
+    } else {
+      vLastTap = now;
+    }
+  });
+}
 
 let toastTimer = null;
 function toast(msg) {
@@ -1300,6 +1449,13 @@ function viewPuzzle(app, id) {
 
   const shot = $("#shot");
   bindImgRetry(shot, t("pz.img"));
+  shot.classList.add("zoomable");
+  shot.title = t("pz.zoom");
+  shot.onclick = () => openViewer(shot.currentSrc || shot.src);
+  const hint = document.createElement("span");
+  hint.className = "zoom-hint";
+  hint.textContent = t("pz.zoom");
+  shot.parentNode.appendChild(hint);
 
   let guess = null, tries = 0, locked = false;
 

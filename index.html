@@ -344,6 +344,8 @@ const I18N = {
     "new.editTitle": "Edit puzzle",
     "new.editSub": "Change the photo, the answer spot, the title or the note. Saved puzzles can be edited any time.",
     "new.save": "Save changes",
+    "new.exifOk": "GPS found in the photo EXIF - pin moved to {lat}, {lng}. Adjust it if needed.",
+    "new.exifNone": "This photo has no GPS in its EXIF. Pick the spot on the map or type the coordinates.",
     "new.editOk": "Saved",
     "new.editFail": "Save failed: {msg}",
     "new.sub": "Paste an image link, click the real spot on the map (or type coordinates), then publish.",
@@ -491,6 +493,8 @@ const I18N = {
     "new.editTitle": "修改迷踪",
     "new.editSub": "可以改图片、答案位置、标题和简介。已经发布过的题也能随时回来改。",
     "new.save": "保存修改",
+    "new.exifOk": "图片 EXIF 里读到了经纬度，已经帮你钉到 {lat}, {lng}，不对可以自己调。",
+    "new.exifNone": "这张图的 EXIF 里没有经纬度，请自己在地图上选点或者输入经纬度。",
     "new.editOk": "已保存修改",
     "new.editFail": "保存失败：{msg}",
     "new.sub": "先填图片链接，再在地图上点出正确位置（也可以直接输经纬度），然后发布。",
@@ -626,6 +630,93 @@ function gcjToWgs(lat, lng) {
   const g = wgsToGcj(lat, lng);
   return [lat * 2 - g[0], lng * 2 - g[1]];
 }
+function exifTiff(dv, t) {
+  const little = dv.getUint16(t) === 0x4949;
+  const g16 = o => dv.getUint16(o, little);
+  const g32 = o => dv.getUint32(o, little);
+  if (g16(t + 2) !== 42) return null;
+  const ifd0 = t + g32(t + 4);
+  const gpsOff = (() => {
+    if (ifd0 + 2 > dv.byteLength) return 0;
+    const n = g16(ifd0);
+    for (let i = 0; i < n; i++) {
+      const e = ifd0 + 2 + i * 12;
+      if (e + 12 > dv.byteLength) break;
+      if (g16(e) === 0x8825) return g32(e + 8);
+    }
+    return 0;
+  })();
+  if (!gpsOff) return null;
+  const gps = t + gpsOff;
+  if (gps + 2 > dv.byteLength) return null;
+  const n = g16(gps);
+  const vals = {};
+  for (let i = 0; i < n; i++) {
+    const e = gps + 2 + i * 12;
+    if (e + 12 > dv.byteLength) break;
+    const tag = g16(e), type = g16(e + 2), cnt = g32(e + 4);
+    if (type === 2) {
+      let s = "";
+      const base = cnt > 4 ? t + g32(e + 8) : e + 8;
+      for (let k = 0; k < cnt && base + k < dv.byteLength; k++) {
+        const c = dv.getUint8(base + k);
+        if (!c) break;
+        s += String.fromCharCode(c);
+      }
+      vals[tag] = s;
+    } else if (type === 5 && cnt === 3) {
+      const base = t + g32(e + 8);
+      const arr = [];
+      for (let k = 0; k < 3; k++) {
+        if (base + k * 8 + 8 > dv.byteLength) return null;
+        const num = g32(base + k * 8), den = g32(base + k * 8 + 4);
+        arr.push(den ? num / den : 0);
+      }
+      vals[tag] = arr;
+    }
+  }
+  const la = vals[2], ln = vals[4];
+  if (!la || !ln) return null;
+  let lat = la[0] + la[1] / 60 + la[2] / 3600;
+  let lng = ln[0] + ln[1] / 60 + ln[2] / 3600;
+  if ((vals[1] || "N").toUpperCase().charAt(0) === "S") lat = -lat;
+  if ((vals[3] || "E").toUpperCase().charAt(0) === "W") lng = -lng;
+  if (!isFinite(lat) || !isFinite(lng)) return null;
+  if (Math.abs(lat) > 90 || Math.abs(lng) > 180) return null;
+  if (!lat && !lng) return null;
+  return { lat: +lat.toFixed(6), lng: +lng.toFixed(6) };
+}
+function exifGps(buf) {
+  try {
+    const dv = new DataView(buf);
+    if (dv.byteLength < 12 || dv.getUint16(0) !== 0xffd8) return null;
+    let off = 2;
+    while (off + 4 <= dv.byteLength) {
+      if (dv.getUint8(off) !== 0xff) { off++; continue; }
+      const marker = dv.getUint8(off + 1);
+      if (marker === 0xda || marker === 0xd9) break;
+      const size = dv.getUint16(off + 2);
+      if (size < 2) break;
+      if (marker === 0xe1 && off + 10 <= dv.byteLength) {
+        const s = off + 4;
+        if (dv.getUint32(s) === 0x45786966 && dv.getUint16(s + 4) === 0) {
+          return exifTiff(dv, s + 6);
+        }
+      }
+      off += 2 + size;
+    }
+  } catch (e) {}
+  return null;
+}
+async function fileGps(file) {
+  try {
+    const buf = await file.arrayBuffer();
+    return exifGps(buf);
+  } catch (e) {
+    return null;
+  }
+}
+
 function tLat(x, y) {
   let r = -100 + 2 * x + 3 * y + 0.2 * y * y + 0.1 * x * y + 0.2 * Math.sqrt(Math.abs(x));
   r += (20 * Math.sin(6 * x * Math.PI) + 20 * Math.sin(2 * x * Math.PI)) * 2 / 3;
@@ -1320,7 +1411,8 @@ function viewNew(app, editId) {
           '<label class="filepick" id="filePick"><span class="fp-ico">＋</span>' +
           '<span class="fp-txt" id="fpTxt">' + esc(t("new.fileLabel")) + '</span>' +
           '<span class="fp-sub" id="fpSub"></span></label>' +
-          '<input type="file" id="imgFile" accept="image/*" class="hidden-file"></div></div>' +
+          '<input type="file" id="imgFile" accept="image/*" class="hidden-file">' +
+          '<p class="tip" id="exifTip"></p></div></div>' +
           '<div class="shot-wrap" style="min-height:180px">' +
             '<div class="preview-ph" id="previewPh">' + esc(t("new.preview")) + '</div>' +
             '<img class="shot" id="preview" alt="" referrerpolicy="no-referrer" style="display:none">' +
@@ -1413,6 +1505,7 @@ function viewNew(app, editId) {
     const f = e.target.files && e.target.files[0];
     picked = null;
     $("#filePick").classList.remove("on");
+    $("#exifTip").textContent = "";
     if (!f) { $("#fpTxt").textContent = t("new.fileLabel"); $("#fpSub").textContent = ""; return showPreview(""); }
     try {
       const r = await toJpeg(f);
@@ -1421,7 +1514,17 @@ function viewNew(app, editId) {
       $("#filePick").classList.add("on");
       $("#fpTxt").innerHTML = "<b>" + esc(f.name) + "</b>";
       $("#fpSub").textContent = r.kb + " KB";
-    } catch (err) { toast(t("new.needFile")); }
+    } catch (err) { return toast(t("new.needFile")); }
+    const gps = await fileGps(f);
+    const tip = $("#exifTip");
+    if (gps) {
+      setPoint(gps.lat, gps.lng, true);
+      tip.className = "tip ok";
+      tip.textContent = t("new.exifOk", { lat: gps.lat.toFixed(5), lng: gps.lng.toFixed(5) });
+    } else {
+      tip.className = "tip";
+      tip.textContent = t("new.exifNone");
+    }
   };
 
   async function uploadImage(b64) {
@@ -1458,7 +1561,8 @@ function viewNew(app, editId) {
     if (!map) return;
     state.map = map;
     mapRef = map;
-    if (ed) setPoint(ed.lat, ed.lng, true);
+    if (point) setPoint(point[0], point[1], true);
+    else if (ed) setPoint(ed.lat, ed.lng, true);
     map.onPick((lat, lng) => setPoint(lat, lng, false));
 
     const readInputs = () => {

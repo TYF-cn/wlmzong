@@ -199,6 +199,9 @@ textarea{resize:vertical;min-height:78px;line-height:1.6}
 .tag.warn{color:var(--warn);border-color:rgba(255,209,102,.35);background:rgba(255,209,102,.07)}
 .lead{font-size:13.5px;line-height:1.9;color:var(--muted)}
 .tip{font-size:12.5px;color:#5f7488;line-height:1.9;margin:10px 0 14px}
+.tip.ok{color:#3ddc97}
+.diag{display:none;font-size:12px;line-height:1.7;color:#9fb3c8;background:#0f1720;border:1px solid #1e2a36;border-radius:10px;padding:10px 12px;margin:12px 0 0;white-space:pre-wrap;word-break:break-all;font-family:ui-monospace,Menlo,Consolas,monospace}
+.diag.show{display:block}
 @media (max-width:860px){
   .pz{grid-template-columns:1fr}
   .pz-left{position:static}
@@ -255,6 +258,9 @@ const I18N = {
     "lg.go": "Log in",
     "lg.cancel": "Cancel",
     "lg.err": "Wrong email or password",
+    "lg.net": "Can\'t reach the server. Check the network and try again.",
+    "lg.timeout": "The server did not answer in time. Try again.",
+    "lg.srv": "Server said: {msg}",
     "home.h1": "Look at the photo. Find the spot.",
     "home.p": "Every puzzle is one photo. Drop a pin on the map — within 300 m of the real spot counts as solved. Unlimited tries, take your time.",
     "home.puzzles": "Puzzles",
@@ -269,6 +275,7 @@ const I18N = {
     "badge.puzzle": "Puzzle",
     "data.cloud": "Cloud sync",
     "data.cache": "Local cache",
+    "data.err": "Can\'t reach the cloud: {msg}",
     "pz.back": "← Back home",
     "pz.fallback": "Puzzle #{n}",
     "pz.hint": "Click the map to place your pin, then hit Check answer",
@@ -339,6 +346,8 @@ const I18N = {
     "st.netFail": "Network error, can't reach GitHub",
     "st.pushing": "Uploading…",
     "st.pushOk": "{n} puzzles uploaded",
+    "st.diag": "Network check",
+    "st.diagRun": "Checking…",
     "new.back": "← Back to admin",
     "new.title": "New puzzle",
     "new.editTitle": "Edit puzzle",
@@ -404,6 +413,9 @@ const I18N = {
     "lg.go": "登录",
     "lg.cancel": "取消",
     "lg.err": "邮箱或密码错误",
+    "lg.net": "连不上服务器，检查一下网络再试",
+    "lg.timeout": "服务器一直没响应，超时了，再试一次",
+    "lg.srv": "服务器返回：{msg}",
     "home.h1": "看图片，把位置找出来",
     "home.p": "每道题只有一张照片。在地图上点出你判断的位置，误差在 300 米以内就算解开。次数不限，可以慢慢推。",
     "home.puzzles": "题目",
@@ -418,6 +430,7 @@ const I18N = {
     "badge.puzzle": "迷踪",
     "data.cloud": "云端同步",
     "data.cache": "本地缓存",
+    "data.err": "连不上云端：{msg}",
     "pz.back": "← 返回首页",
     "pz.fallback": "第 {n} 道迷踪",
     "pz.hint": "在地图上点一下你猜的位置，再点「确认答案」",
@@ -488,6 +501,8 @@ const I18N = {
     "st.netFail": "网络错误，连不上 GitHub",
     "st.pushing": "正在上传…",
     "st.pushOk": "已上传 {n} 道题",
+    "st.diag": "网络自检",
+    "st.diagRun": "正在检测…",
     "new.back": "← 返回管理后台",
     "new.title": "新增迷踪",
     "new.editTitle": "修改迷踪",
@@ -548,7 +563,7 @@ function t(key, vars) {
 const $ = (s, r) => (r || document).querySelector(s);
 const $$ = (s, r) => Array.from((r || document).querySelectorAll(s));
 
-const state = { puzzles: [], map: null, solved: readJSON(KEY.solved, {}), remoteOk: false, route: "home", del: readJSON(KEY.del, []), filter: localStorage.getItem(KEY.filter) || "open", sort: localStorage.getItem(KEY.sort) || "new" };
+const state = { puzzles: [], map: null, solved: readJSON(KEY.solved, {}), remoteOk: false, lastErr: "", route: "home", del: readJSON(KEY.del, []), filter: localStorage.getItem(KEY.filter) || "open", sort: localStorage.getItem(KEY.sort) || "new" };
 
 function readJSON(k, def) {
   try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : def; } catch (e) { return def; }
@@ -881,14 +896,35 @@ async function sbEnsure() {
   return await sbRefreshing;
 }
 function sbSignOut() { localStorage.removeItem(KEY.sb); }
+async function sbJson(url, opts, ms) {
+  let lastErr = null;
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const ctl = new AbortController();
+    const timer = setTimeout(() => ctl.abort(), ms || 15000);
+    try {
+      const r = await fetch(url, Object.assign({}, opts, { signal: ctl.signal }));
+      clearTimeout(timer);
+      return r;
+    } catch (e) {
+      clearTimeout(timer);
+      lastErr = e;
+      if (attempt === 0) continue;
+      throw new Error(e && e.name === "AbortError" ? t("lg.timeout") : t("lg.net"));
+    }
+  }
+  throw lastErr || new Error(t("lg.net"));
+}
 async function sbSignIn(email, pass) {
-  const r = await fetch(SB.url + "/auth/v1/token?grant_type=password", {
+  const r = await sbJson(SB.url + "/auth/v1/token?grant_type=password", {
     method: "POST",
     headers: { apikey: SB.key, "Content-Type": "application/json" },
     body: JSON.stringify({ email: email, password: pass })
-  });
+  }, 20000);
   const j = await r.json().catch(() => ({}));
-  if (!r.ok || !j.access_token) throw new Error(j.error_description || j.msg || ("auth " + r.status));
+  if (!r.ok || !j.access_token) {
+    const msg = j.error_description || j.msg || j.message || ("HTTP " + r.status);
+    throw new Error(r.status === 400 || r.status === 401 ? t("lg.err") : t("lg.srv", { msg: msg }));
+  }
   writeJSON(KEY.sb, {
     access_token: j.access_token,
     refresh_token: j.refresh_token,
@@ -1030,9 +1066,11 @@ async function syncRemote() {
       state.puzzles = remote;
       await saveLocal();
       state.remoteOk = true;
+      state.lastErr = "";
     }
   } catch (e) {
     state.remoteOk = false;
+    state.lastErr = (e && (e.message || e.name)) || String(e);
   }
 }
 
@@ -1161,7 +1199,9 @@ function viewHome(app) {
     '<div class="stat">' + esc(t("home.solved")) + '<b>' + solvedCount + '</b></div>' +
     '<div class="stat">' + esc(t("home.radius")) + '<b>' + t("time.m", { n: RADIUS }) + '</b></div>' +
     (sbReady() ? '<div class="stat">' + esc(t("home.data")) + '<b>' + esc(state.remoteOk ? t("data.cloud") : t("data.cache")) + '</b></div>' : '') +
-    '</div></section>' +
+    '</div>' +
+    (!state.remoteOk && state.lastErr ? '<p class="tip">' + esc(t("data.err", { msg: state.lastErr })) + '</p>' : '') +
+    '</section>' +
     (state.puzzles.length
       ? (list.length
         ? '<div class="grid">' + cards + '</div>'
@@ -1334,7 +1374,9 @@ function viewAdmin(app) {
       '</div>' +
       '<p class="tip">' + esc(t("st.desc")) + '</p>' +
       '<div class="row"><button class="btn ghost sm" id="btnSbTest">' + esc(t("st.test")) + '</button>' +
+      '<button class="btn ghost sm" id="btnSbDiag">' + esc(t("st.diag")) + '</button>' +
       '<button class="btn ghost sm" id="btnSbPush">' + esc(t("st.push")) + '</button></div>' +
+      '<pre class="diag" id="sbDiag"></pre>' +
     '</div>';
 
   $$("[data-undo]").forEach(b => b.onclick = async () => {
@@ -1383,6 +1425,29 @@ function viewAdmin(app) {
       if (r.ok) { const n = (await r.json()).length; toast(t("st.testOk", { full: SB.url.replace("https://", ""), vis: lang === "zh" ? (isAdmin() ? "管理员" : "访客") : (isAdmin() ? "admin" : "visitor") })); }
       else toast(t("st.testFail"));
     } catch (e) { toast(t("st.netFail")); }
+  };
+  $("#btnSbDiag").onclick = async () => {
+    const out = [SB.url];
+    const probe = async (label, url, opts) => {
+      const t0 = Date.now();
+      const ctl = new AbortController();
+      const timer = setTimeout(() => ctl.abort(), 12000);
+      try {
+        const r = await fetch(url, Object.assign({ cache: "no-store", signal: ctl.signal }, opts || {}));
+        clearTimeout(timer);
+        out.push(label + ": HTTP " + r.status + "  " + (Date.now() - t0) + "ms");
+      } catch (e) {
+        clearTimeout(timer);
+        out.push(label + ": " + (e.name === "AbortError" ? "超时(12s)" : e.message) + "  " + (Date.now() - t0) + "ms");
+      }
+    };
+    const box = $("#sbDiag");
+    box.classList.add("show");
+    box.textContent = t("st.diagRun");
+    await probe("health", SB.url + "/auth/v1/health", { headers: { apikey: SB.key } });
+    await probe("read", SB.url + "/rest/v1/puzzles?select=id&limit=1", { headers: { apikey: SB.key } });
+    box.textContent = out.join("\n");
+    await syncRemote();
   };
   $("#btnSbPush").onclick = async () => {
     try { toast(t("st.pushing")); await syncRemote(); toast(t("st.pushOk", { n: state.puzzles.length })); }

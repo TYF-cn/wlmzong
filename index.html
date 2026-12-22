@@ -1895,9 +1895,14 @@ function viewNew(app, editId) {
     }
   }
 
-  async function uploadImage(b64) {
+  function sbPathOf(url) {
+    const m = String(url || "").match(/\/storage\/v1\/object\/public\/[^/]+\/([^?#]+)/);
+    return m ? decodeURIComponent(m[1]) : null;
+  }
+
+  async function uploadImage(b64, keepPath) {
     if (!sbReady()) throw new Error("supabase not configured");
-    const name = Date.now().toString(36) + Math.random().toString(36).slice(2, 6) + ".jpg";
+    const name = keepPath || (Date.now().toString(36) + Math.random().toString(36).slice(2, 6) + ".jpg");
     const bin = atob(b64);
     const bytes = new Uint8Array(bin.length);
     for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
@@ -1907,7 +1912,7 @@ function viewNew(app, editId) {
       body: bytes
     });
     if (!res.ok) throw new Error(res.status + " " + (await res.text()).slice(0, 60));
-    return SB.url + "/storage/v1/object/public/" + SB.bucket + "/" + name;
+    return SB.url + "/storage/v1/object/public/" + SB.bucket + "/" + name + "?v=" + Date.now();
   }
   bindImgRetry(preview, t("pz.img"));
 
@@ -1965,7 +1970,7 @@ function viewNew(app, editId) {
     if (mode === "file") {
       if (!picked) return toast(t("new.needFile"));
       toast(t("new.uploading"));
-      try { img = await uploadImage(picked.b64); }
+      try { img = await uploadImage(picked.b64, ed ? sbPathOf(ed.img) : null); }
       catch (e) { return toast(t("new.uploadFail", { msg: e.message })); }
     }
     if (!img) return toast(t("new.needImg"));

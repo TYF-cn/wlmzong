@@ -391,7 +391,7 @@ const I18N = {
     "new.editSub": "Change the photo, the answer spot, the title or the note. Saved puzzles can be edited any time.",
     "new.save": "Save changes",
     "new.exifOk": "GPS found in the photo EXIF - pin moved to {lat}, {lng}. Adjust it if needed.",
-    "new.exifNone": "No EXIF block found in this file (not a JPEG or HEIC, or the app stripped it). Pick the spot on the map or type the coordinates.",
+    "new.exifNone": "This file is {fmt} and carries no EXIF at all. WebP and PNG are usually converted or re-saved copies, and the original JPEG or HEIC is the one that holds the coordinates. Pick the spot on the map or type the coordinates.",
     "new.exifNoGps": "EXIF found, but it carries no GPS. The camera probably had location permission off. Pick the spot on the map or type the coordinates.",
     "new.exifBad": "The file has a GPS block but the coordinates could not be read ({why}). Pick the spot on the map or type the coordinates.",
     "new.editOk": "Saved",
@@ -549,7 +549,7 @@ const I18N = {
     "new.editSub": "可以改图片、答案位置、标题和简介。已经发布过的题也能随时回来改。",
     "new.save": "保存修改",
     "new.exifOk": "图片 EXIF 里读到了经纬度，已经帮你钉到 {lat}, {lng}，不对可以自己调。",
-    "new.exifNone": "这个文件里没找到 EXIF（不是 JPEG 或 HEIC，也可能被微信之类的软件压掉了）。请自己在地图上选点或者输入经纬度。",
+    "new.exifNone": "这个文件是 {fmt}，里面完全没有 EXIF。WebP、PNG 多半是转格式或另存后的副本，只有原始 JPEG / HEIC 才带坐标。请自己在地图上选点或者输入经纬度。",
     "new.exifNoGps": "图片有 EXIF，但里面没写经纬度（拍照时相机可能没给定位权限）。请自己在地图上选点或者输入经纬度。",
     "new.exifBad": "文件里有 GPS 段，但坐标没读出来（{why}）。请自己在地图上选点或者输入经纬度。",
     "new.editOk": "已保存修改",
@@ -970,6 +970,16 @@ function exifGps(buf) {
   if (x) return { hasExif: true, gpsTag: true, gps: x, note: "" };
   return { hasExif: false, gpsTag: false, gps: null, note: "文件里没有 EXIF 段" };
 }
+function fileFormat(bytes) {
+  if (bytes.length > 3 && bytes[0] === 0xff && bytes[1] === 0xd8) return "JPEG";
+  if (bytes.length > 4 && bytes[0] === 0x89 && bytes[1] === 0x50 && bytes[2] === 0x4e && bytes[3] === 0x47) return "PNG";
+  if (bytes.length > 12 && bytes[0] === 0x52 && bytes[1] === 0x49 && bytes[2] === 0x46 && bytes[3] === 0x46 && bytes[8] === 0x57 && bytes[9] === 0x45 && bytes[10] === 0x42 && bytes[11] === 0x50) return "WebP";
+  if (bytes.length > 12 && bytes[4] === 0x66 && bytes[5] === 0x74 && bytes[6] === 0x79 && bytes[7] === 0x70) return "HEIC";
+  if (bytes.length > 3 && bytes[0] === 0x47 && bytes[1] === 0x49 && bytes[2] === 0x46) return "GIF";
+  if (bytes.length > 2 && bytes[0] === 0x42 && bytes[1] === 0x4d) return "BMP";
+  return "未知格式";
+}
+
 async function fileGps(file) {
   let buf = null;
   try {
@@ -985,9 +995,11 @@ async function fileGps(file) {
   }
   if (!buf) return null;
   try {
-    return exifGps(buf);
+    const r = exifGps(buf);
+    r.fmt = fileFormat(new Uint8Array(buf));
+    return r;
   } catch (e) {
-    return { hasExif: false, gpsTag: false, gps: null, note: "读文件失败" };
+    return { hasExif: false, gpsTag: false, gps: null, note: "读文件失败", fmt: "未知格式" };
   }
 }
 
@@ -1862,7 +1874,7 @@ function viewNew(app, editId) {
       tip.textContent = t("new.exifNoGps");
     } else {
       tip.className = "tip warn";
-      tip.textContent = t("new.exifNone");
+      tip.textContent = t("new.exifNone", { fmt: (info && info.fmt) || "?" });
     }
   };
 

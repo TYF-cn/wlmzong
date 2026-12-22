@@ -1865,10 +1865,11 @@ function viewNew(app, editId) {
       showPreview(r.dataUrl);
       $("#filePick").classList.add("on");
       $("#fpTxt").innerHTML = "<b>" + esc(f.name) + "</b>";
-      $("#fpSub").textContent = r.kb + " KB";
+      $("#fpSub").textContent = (f.size / 1048576).toFixed(2) + " MB";
     } catch (err) { return toast(t("new.needFile")); }
     const info = await fileGps(f);
     const tip = $("#exifTip");
+    $("#fpSub").textContent = ((info && info.fmt) || "?") + " · 原件 " + (f.size / 1048576).toFixed(2) + " MB · 上传 " + picked.kb + " KB";
     if (info && info.gps) {
       setPoint(info.gps.lat, info.gps.lng, true);
       tip.className = "tip ok";

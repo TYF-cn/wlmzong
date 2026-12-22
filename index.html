@@ -1285,10 +1285,27 @@ async function updatePuzzle(p) {
   state.remoteOk = true;
 }
 
-async function deletePuzzle(id) {
+function sbObjectPath(url) {
+  const m = String(url || "").match(/\/storage\/v1\/object\/public\/[^/]+\/([^?#]+)/);
+  return m ? decodeURIComponent(m[1]) : null;
+}
+
+async function deleteStorageObject(url) {
+  const path = sbObjectPath(url);
+  if (!path) return false;
+  const r = await sbFetch("/storage/v1/object/" + SB.bucket, {
+    method: "DELETE",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ prefixes: [path] })
+  });
+  return r.ok;
+}
+
+async function deletePuzzle(id, img) {
   const r = await sbFetch("/rest/v1/puzzles?id=eq." + encodeURIComponent(id), { method: "DELETE" });
   if (!r.ok) throw await sbErr(r);
   state.remoteOk = true;
+  await deleteStorageObject(img);
 }
 
 async function patchSolved(id, solved) {
@@ -1305,12 +1322,13 @@ async function saveLocal() { writeJSON(KEY.puzzles, state.puzzles); }
 
 async function removePuzzle(id) {
   const before = state.puzzles;
+  const target = state.puzzles.find(p => p.id === id);
   state.puzzles = state.puzzles.filter(p => p.id !== id);
   delete state.solved[id];
   writeJSON(KEY.solved, state.solved);
   await saveLocal();
   if (!sbReady()) return;
-  try { await deletePuzzle(id); } catch (e) { state.puzzles = before; await saveLocal(); throw e; }
+  try { await deletePuzzle(id, target && target.img); } catch (e) { state.puzzles = before; await saveLocal(); throw e; }
 }
 
 async function markSolved(id) {
@@ -1895,10 +1913,7 @@ function viewNew(app, editId) {
     }
   }
 
-  function sbPathOf(url) {
-    const m = String(url || "").match(/\/storage\/v1\/object\/public\/[^/]+\/([^?#]+)/);
-    return m ? decodeURIComponent(m[1]) : null;
-  }
+  const sbPathOf = url => sbObjectPath(url);
 
   async function uploadImage(b64, keepPath) {
     if (!sbReady()) throw new Error("supabase not configured");
@@ -1993,6 +2008,8 @@ function viewNew(app, editId) {
         if (btn) btn.disabled = false;
         return toast(t("new.editFail", { msg: e.message }));
       }
+      const oldPath = sbObjectPath(ed.img), newPath = sbObjectPath(next.img);
+      if (oldPath && oldPath !== newPath) deleteStorageObject(ed.img);
       state.puzzles = state.puzzles.map(x => x.id === ed.id ? next : x);
       await saveLocal();
       toast(t("new.editOk"));

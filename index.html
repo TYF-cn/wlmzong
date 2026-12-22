@@ -188,6 +188,7 @@ textarea{resize:vertical;min-height:78px;line-height:1.6}
   .admin-item .acts .btn{padding:7px 12px;font-size:12.5px}
   .admin-item .acts .tag{order:-1;margin-right:auto}
 }
+.filealt{margin-top:8px;background:none;border:0;color:var(--accent);font-size:12.5px;padding:4px 0;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
 .viewer{position:fixed;inset:0;z-index:130;display:none;background:#03060a;touch-action:none;overscroll-behavior:contain}
 .viewer.show{display:block}
 .viewer .vstage{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;overflow:hidden;cursor:grab}
@@ -391,6 +392,7 @@ const I18N = {
     "new.editSub": "Change the photo, the answer spot, the title or the note. Saved puzzles can be edited any time.",
     "new.save": "Save changes",
     "new.exifOk": "GPS found in the photo EXIF - pin moved to {lat}, {lng}. Adjust it if needed.",
+    "new.fileAlt": "If the picker only opens photos, tap here to pick the original file (keeps GPS)",
     "new.exifNone": "This file is {fmt} and carries no EXIF at all. WebP and PNG are usually converted or re-saved copies, and the original JPEG or HEIC is the one that holds the coordinates. Pick the spot on the map or type the coordinates.",
     "new.exifNoGps": "EXIF found, but it carries no GPS. The camera probably had location permission off. Pick the spot on the map or type the coordinates.",
     "new.exifBad": "The file has a GPS block but the coordinates could not be read ({why}). Pick the spot on the map or type the coordinates.",
@@ -549,6 +551,7 @@ const I18N = {
     "new.editSub": "可以改图片、答案位置、标题和简介。已经发布过的题也能随时回来改。",
     "new.save": "保存修改",
     "new.exifOk": "图片 EXIF 里读到了经纬度，已经帮你钉到 {lat}, {lng}，不对可以自己调。",
+    "new.fileAlt": "相册选择器读不到坐标时，点这里直接从文件里挑原图（保留 GPS）",
     "new.exifNone": "这个文件是 {fmt}，里面完全没有 EXIF。WebP、PNG 多半是转格式或另存后的副本，只有原始 JPEG / HEIC 才带坐标。请自己在地图上选点或者输入经纬度。",
     "new.exifNoGps": "图片有 EXIF，但里面没写经纬度（拍照时相机可能没给定位权限）。请自己在地图上选点或者输入经纬度。",
     "new.exifBad": "文件里有 GPS 段，但坐标没读出来（{why}）。请自己在地图上选点或者输入经纬度。",
@@ -1764,6 +1767,8 @@ function viewNew(app, editId) {
           '<span class="fp-txt" id="fpTxt">' + esc(t("new.fileLabel")) + '</span>' +
           '<span class="fp-sub" id="fpSub"></span></label>' +
           '<input type="file" id="imgFile" accept="image/*" class="hidden-file">' +
+          '<button class="filealt" id="fileAlt">' + esc(t("new.fileAlt")) + '</button>' +
+          '<input type="file" id="imgFileRaw" class="hidden-file">' +
           '<p class="tip" id="exifTip"></p></div></div>' +
           '<div class="shot-wrap" style="min-height:180px">' +
             '<div class="preview-ph" id="previewPh">' + esc(t("new.preview")) + '</div>' +
@@ -1852,9 +1857,13 @@ function viewNew(app, editId) {
   });
 
   $("#filePick").onclick = () => $("#imgFile").click();
+  $("#fileAlt").onclick = () => $("#imgFileRaw").click();
+  $("#imgFileRaw").onchange = e => pickFile(e.target.files && e.target.files[0], e.target);
 
-  $("#imgFile").onchange = async e => {
-    const f = e.target.files && e.target.files[0];
+  $("#imgFile").onchange = e => pickFile(e.target.files && e.target.files[0], e.target);
+
+  async function pickFile(f, input) {
+    if (input) input.value = "";
     picked = null;
     $("#filePick").classList.remove("on");
     $("#exifTip").textContent = "";
@@ -1884,7 +1893,7 @@ function viewNew(app, editId) {
       tip.className = "tip warn";
       tip.textContent = t("new.exifNone", { fmt: (info && info.fmt) || "?" });
     }
-  };
+  }
 
   async function uploadImage(b64) {
     if (!sbReady()) throw new Error("supabase not configured");

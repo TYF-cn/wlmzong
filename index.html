@@ -393,6 +393,7 @@ const I18N = {
     "new.exifOk": "GPS found in the photo EXIF - pin moved to {lat}, {lng}. Adjust it if needed.",
     "new.exifNone": "No EXIF block found in this file (not a JPEG or HEIC, or the app stripped it). Pick the spot on the map or type the coordinates.",
     "new.exifNoGps": "EXIF found, but it carries no GPS. The camera probably had location permission off. Pick the spot on the map or type the coordinates.",
+    "new.exifBad": "The file has a GPS block but the coordinates could not be read ({why}). Pick the spot on the map or type the coordinates.",
     "new.editOk": "Saved",
     "new.editFail": "Save failed: {msg}",
     "new.sub": "Paste an image link, click the real spot on the map (or type coordinates), then publish.",
@@ -550,6 +551,7 @@ const I18N = {
     "new.exifOk": "图片 EXIF 里读到了经纬度，已经帮你钉到 {lat}, {lng}，不对可以自己调。",
     "new.exifNone": "这个文件里没找到 EXIF（不是 JPEG 或 HEIC，也可能被微信之类的软件压掉了）。请自己在地图上选点或者输入经纬度。",
     "new.exifNoGps": "图片有 EXIF，但里面没写经纬度（拍照时相机可能没给定位权限）。请自己在地图上选点或者输入经纬度。",
+    "new.exifBad": "文件里有 GPS 段，但坐标没读出来（{why}）。请自己在地图上选点或者输入经纬度。",
     "new.editOk": "已保存修改",
     "new.editFail": "保存失败：{msg}",
     "new.sub": "先填图片链接，再在地图上点出正确位置（也可以直接输经纬度），然后发布。",
@@ -808,67 +810,126 @@ function gcjToWgs(lat, lng) {
   const g = wgsToGcj(lat, lng);
   return [lat * 2 - g[0], lng * 2 - g[1]];
 }
-function exifTiff(dv, t) {
-  const little = dv.getUint16(t) === 0x4949;
-  const g16 = o => dv.getUint16(o, little);
-  const g32 = o => dv.getUint32(o, little);
-  if (g16(t + 2) !== 42) return null;
-  const ifd0 = t + g32(t + 4);
-  const gpsOff = (() => {
-    if (ifd0 + 2 > dv.byteLength) return 0;
-    const n = g16(ifd0);
-    for (let i = 0; i < n; i++) {
-      const e = ifd0 + 2 + i * 12;
-      if (e + 12 > dv.byteLength) break;
-      if (g16(e) === 0x8825) return g32(e + 8);
-    }
-    return 0;
-  })();
-  if (!gpsOff) return null;
-  const gps = t + gpsOff;
-  if (gps + 2 > dv.byteLength) return null;
-  const n = g16(gps);
-  const vals = {};
-  for (let i = 0; i < n; i++) {
-    const e = gps + 2 + i * 12;
-    if (e + 12 > dv.byteLength) break;
-    const tag = g16(e), type = g16(e + 2), cnt = g32(e + 4);
-    if (type === 2) {
-      let s = "";
-      const base = cnt > 4 ? t + g32(e + 8) : e + 8;
-      for (let k = 0; k < cnt && base + k < dv.byteLength; k++) {
-        const c = dv.getUint8(base + k);
-        if (!c) break;
-        s += String.fromCharCode(c);
-      }
-      vals[tag] = s;
-    } else if (type === 5 && cnt === 3) {
-      const base = t + g32(e + 8);
+function tiffParse(dv, t) {
+  const out = { gpsTag: false, gps: null, note: "" };
+  try {
+    if (t < 0 || t + 8 > dv.byteLength) { out.note = "块太短"; return out; }
+    const le = dv.getUint16(t) === 0x4949;
+    if (dv.getUint16(t + 2, le) !== 42) { out.note = "TIFF 头异常"; return out; }
+    const u16 = o => (o + 2 <= dv.byteLength ? dv.getUint16(o, le) : null);
+    const u32 = o => (o + 4 <= dv.byteLength ? dv.getUint32(o, le) : null);
+    const ifd0 = t + u32(t + 4);
+    const readIfd = start => {
+      const n = u16(start);
+      if (n === null || n > 3000) return [];
       const arr = [];
-      for (let k = 0; k < 3; k++) {
-        if (base + k * 8 + 8 > dv.byteLength) return null;
-        const num = g32(base + k * 8), den = g32(base + k * 8 + 4);
-        arr.push(den ? num / den : 0);
+      for (let i = 0; i < n; i++) {
+        const e = start + 2 + i * 12;
+        if (e + 12 > dv.byteLength) break;
+        arr.push({ tag: dv.getUint16(e, le), type: dv.getUint16(e + 2, le), cnt: dv.getUint32(e + 4, le), vp: e + 8 });
       }
-      vals[tag] = arr;
+      return arr;
+    };
+    const tsize = ty => ({ 1: 1, 2: 1, 3: 2, 4: 4, 5: 8, 6: 1, 7: 1, 8: 2, 9: 4, 10: 8, 11: 4, 12: 8 }[ty] || 1);
+    const entries = readIfd(ifd0);
+    let gpsPtr = 0, exifPtr = 0;
+    for (const e of entries) {
+      if (e.tag === 0x8825) gpsPtr = dv.getUint32(e.vp, le);
+      if (e.tag === 0x8769) exifPtr = dv.getUint32(e.vp, le);
     }
+    if (!gpsPtr && exifPtr) {
+      for (const e of readIfd(t + exifPtr)) if (e.tag === 0x8825) gpsPtr = dv.getUint32(e.vp, le);
+    }
+    if (!gpsPtr) { out.note = "没有 GPS 指针"; return out; }
+    out.gpsTag = true;
+    const vals = {};
+    for (const e of readIfd(t + gpsPtr)) {
+      const size = tsize(e.type) * e.cnt;
+      const base = size <= 4 ? e.vp : t + dv.getUint32(e.vp, le);
+      if (e.type === 2) {
+        let str = "";
+        for (let k = 0; k < e.cnt && base + k < dv.byteLength; k++) {
+          const c = dv.getUint8(base + k);
+          if (!c) break;
+          str += String.fromCharCode(c);
+        }
+        vals[e.tag] = str;
+      } else if ((e.type === 5 || e.type === 10) && e.cnt >= 3) {
+        const arr = [];
+        for (let k = 0; k < 3; k++) {
+          const o = base + k * 8;
+          if (o + 8 > dv.byteLength) break;
+          const num = e.type === 5 ? dv.getUint32(o, le) : dv.getInt32(o, le);
+          const den = e.type === 5 ? dv.getUint32(o + 4, le) : dv.getInt32(o + 4, le);
+          arr.push(den ? num / den : 0);
+        }
+        if (arr.length === 3) vals[e.tag] = arr;
+      } else if (e.type === 3 && e.cnt >= 3) {
+        const arr = [];
+        for (let k = 0; k < 3; k++) {
+          const o = base + k * 2;
+          if (o + 2 > dv.byteLength) break;
+          arr.push(dv.getUint16(o, le));
+        }
+        if (arr.length === 3) vals[e.tag] = arr;
+      }
+    }
+    const la = vals[2], ln = vals[4];
+    if (!la || !ln) { out.note = "GPS 段缺经纬度标签"; return out; }
+    let lat = la[0] + la[1] / 60 + la[2] / 3600;
+    let lng = ln[0] + ln[1] / 60 + ln[2] / 3600;
+    if (String(vals[1] || "N").toUpperCase().charAt(0) === "S") lat = -lat;
+    if (String(vals[3] || "E").toUpperCase().charAt(0) === "W") lng = -lng;
+    if (!isFinite(lat) || !isFinite(lng)) { out.note = "坐标不是有效数字"; return out; }
+    if (Math.abs(lat) > 90 || Math.abs(lng) > 180) { out.note = "坐标超出范围"; return out; }
+    if (Math.abs(lat) < 1e-7 && Math.abs(lng) < 1e-7) { out.note = "坐标是 0,0"; return out; }
+    out.gps = { lat: +lat.toFixed(6), lng: +lng.toFixed(6) };
+    return out;
+  } catch (err) {
+    out.note = "解析出错";
+    return out;
   }
-  const la = vals[2], ln = vals[4];
-  if (!la || !ln) return null;
-  let lat = la[0] + la[1] / 60 + la[2] / 3600;
-  let lng = ln[0] + ln[1] / 60 + ln[2] / 3600;
-  if ((vals[1] || "N").toUpperCase().charAt(0) === "S") lat = -lat;
-  if ((vals[3] || "E").toUpperCase().charAt(0) === "W") lng = -lng;
-  if (!isFinite(lat) || !isFinite(lng)) return null;
+}
+
+function tiffAt(dv, t) {
+  const r = tiffParse(dv, t);
+  return r.gpsTag ? r : null;
+}
+
+function xmpGps(bytes) {
+  const n = Math.min(bytes.length, 1536 * 1024);
+  let str = "";
+  for (let i = 0; i < n; i++) str += String.fromCharCode(bytes[i]);
+  const pick = re => {
+    const m = str.match(re);
+    return m ? m[1] : null;
+  };
+  const dms = v => {
+    if (!v) return null;
+    const parts = v.trim().replace(/[^0-9.,\s]/g, " ").trim().split(/[,\s]+/).map(Number);
+    const good = parts.filter(x => isFinite(x));
+    if (good.length >= 3) return good[0] + good[1] / 60 + good[2] / 3600;
+    if (good.length === 2) return good[0] + good[1] / 60;
+    if (good.length === 1) return good[0];
+    return null;
+  };
+  let lat = dms(pick(/exif:GPSLatitude\s*=\s*"([^"]+)"/i) || pick(/>\s*([\d.]+,\s*[\d.]+,\s*[\d.]+)\s*</));
+  let lng = dms(pick(/exif:GPSLongitude\s*=\s*"([^"]+)"/i));
+  if (lat === null || lng === null) return null;
+  if (/GPSLatitudeRef\s*=\s*"?S/i.test(str)) lat = -lat;
+  if (/GPSLongitudeRef\s*=\s*"?W/i.test(str)) lng = -lng;
   if (Math.abs(lat) > 90 || Math.abs(lng) > 180) return null;
   if (!lat && !lng) return null;
   return { lat: +lat.toFixed(6), lng: +lng.toFixed(6) };
 }
+
 function exifGps(buf) {
   const dv = new DataView(buf);
   const bytes = new Uint8Array(buf);
+  const done = r => ({ hasExif: true, gpsTag: r.gpsTag, gps: r.gps, note: r.note });
   if (bytes.length > 3 && bytes[0] === 0xff && bytes[1] === 0xd8) {
     let off = 2;
+    let first = null;
     while (off + 4 <= dv.byteLength) {
       if (dv.getUint8(off) !== 0xff) { off++; continue; }
       const marker = dv.getUint8(off + 1);
@@ -878,24 +939,36 @@ function exifGps(buf) {
       if (marker === 0xe1 && off + 10 <= dv.byteLength) {
         const sg = off + 4;
         if (dv.getUint32(sg) === 0x45786966 && dv.getUint16(sg + 4) === 0) {
-          return { hasExif: true, gps: exifTiff(dv, sg + 6) };
+          const r = tiffParse(dv, sg + 6) || tiffParse(dv, sg + 10);
+          if (r && r.gpsTag) return done(r);
+          if (!first && r) first = r;
         }
       }
       off += 2 + size;
     }
-    return { hasExif: false, gps: null };
+    if (first) return done(first);
+    const x = xmpGps(bytes);
+    if (x) return { hasExif: true, gpsTag: true, gps: x, note: "" };
+    return { hasExif: false, gpsTag: false, gps: null, note: "JPEG 里没有 EXIF 段" };
   }
-  const limit = Math.min(bytes.length, 4 * 1024 * 1024) - 12;
+  const limit = Math.min(bytes.length, 4 * 1024 * 1024) - 16;
+  let firstMiss = null;
   for (let i = 0; i < limit; i++) {
-    if (bytes[i] === 0x45 && bytes[i + 1] === 0x78 && bytes[i + 2] === 0x69 && bytes[i + 3] === 0x66 && bytes[i + 4] === 0 && bytes[i + 5] === 0) {
-      const t = i + 6;
-      const a = bytes[t], b = bytes[t + 1], c = bytes[t + 2], d = bytes[t + 3];
-      if ((a === 0x49 && b === 0x49 && c === 0x2a && d === 0) || (a === 0x4d && b === 0x4d && c === 0 && d === 0x2a)) {
-        return { hasExif: true, gps: exifTiff(dv, t) };
-      }
+    const a = bytes[i], b = bytes[i + 1], c = bytes[i + 2], d = bytes[i + 3];
+    const tiffMagic = (a === 0x49 && b === 0x49 && c === 0x2a && d === 0) || (a === 0x4d && b === 0x4d && c === 0 && d === 0x2a);
+    const exifMark = a === 0x45 && b === 0x78 && c === 0x69 && d === 0x66 && bytes[i + 4] === 0 && bytes[i + 5] === 0;
+    if (!tiffMagic && !exifMark) continue;
+    const tries = exifMark ? [6, 4, 8, 10, 12, 14, 18, 22] : [0];
+    for (const off of tries) {
+      const r = tiffAt(dv, i + off);
+      if (r && r.gps) return done(r);
+      if (r && !firstMiss) firstMiss = r;
     }
   }
-  return { hasExif: false, gps: null };
+  if (firstMiss) return done(firstMiss);
+  const x = xmpGps(bytes);
+  if (x) return { hasExif: true, gpsTag: true, gps: x, note: "" };
+  return { hasExif: false, gpsTag: false, gps: null, note: "文件里没有 EXIF 段" };
 }
 async function fileGps(file) {
   let buf = null;
@@ -914,7 +987,7 @@ async function fileGps(file) {
   try {
     return exifGps(buf);
   } catch (e) {
-    return null;
+    return { hasExif: false, gpsTag: false, gps: null, note: "读文件失败" };
   }
 }
 
@@ -1781,6 +1854,9 @@ function viewNew(app, editId) {
       setPoint(info.gps.lat, info.gps.lng, true);
       tip.className = "tip ok";
       tip.textContent = t("new.exifOk", { lat: info.gps.lat.toFixed(5), lng: info.gps.lng.toFixed(5) });
+    } else if (info && info.gpsTag) {
+      tip.className = "tip warn";
+      tip.textContent = t("new.exifBad", { why: info.note || "-" });
     } else if (info && info.hasExif) {
       tip.className = "tip warn";
       tip.textContent = t("new.exifNoGps");

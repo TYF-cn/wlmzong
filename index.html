@@ -79,8 +79,8 @@ main{position:relative;z-index:1;max-width:1180px;margin:0 auto;padding:26px 20p
   transition:transform .18s, border-color .18s, box-shadow .18s; display:flex;flex-direction:column;
 }
 .card:hover{transform:translateY(-3px);border-color:#2c3f55;box-shadow:0 14px 30px rgba(0,0,0,.4)}
-.card.done{opacity:.58;cursor:default}
-.card.done:hover{transform:none;border-color:var(--line);box-shadow:none}
+.card.done{opacity:.58}
+.card.done:hover{border-color:#2c3f55}
 .card.done:hover .thumb img{transform:none}
 .card .thumb{position:relative;aspect-ratio:4/3;background:var(--panel2);overflow:hidden}
 .card .thumb img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .35s}
@@ -126,6 +126,8 @@ main{position:relative;z-index:1;max-width:1180px;margin:0 auto;padding:26px 20p
 .pz-actions{display:flex;gap:10px;align-items:center;margin-top:14px;flex-wrap:wrap}
 .result{font-size:14px;line-height:1.7;flex:1;min-width:200px}
 .result.ok{color:var(--accent);font-weight:650}
+#answerBox{margin-top:12px;flex:none}
+#answerBox b{margin-left:6px;font-variant-numeric:tabular-nums}
 .result.no{color:var(--warn)}
 .leaflet-container{background:#0d141c;font-family:inherit}
 .leaflet-control-attribution{display:none}
@@ -328,6 +330,8 @@ const I18N = {
     "pz.tryMany": "{n} tries",
     "pz.wrong": "Not right. Take another look.",
     "pz.none": "Puzzle not found",
+    "pz.answerHint": "Finished. The green pin is the answer.",
+    "pz.answered": "This one is done. Answer: ",
     "pz.solved": "This one is already solved.",
     "badge.done": "Solved",
     "home.fAll": "All",
@@ -339,7 +343,7 @@ const I18N = {
     "home.fDone": "Solved",
     "home.noneOpen": "Nothing left unsolved. Every puzzle is done.",
     "home.noneDone": "No puzzle solved yet. Go crack one.",
-    "home.cardDone": "Solved · closed",
+    "home.cardDone": "Solved · tap to see the answer",
     "adm.reset": "Mark unsolved",
     "pz.img": "Image failed to load",
     "pz.zoom": "Tap to zoom",
@@ -487,6 +491,8 @@ const I18N = {
     "pz.tryMany": "{n} 次",
     "pz.wrong": "选错了，重新找找。",
     "pz.none": "没有找到这道题",
+    "pz.answerHint": "这道已经完成，绿色圆点就是答案位置",
+    "pz.answered": "这道题已完成，答案：",
     "pz.solved": "这道迷踪已经解开了。",
     "badge.done": "已完成",
     "home.fAll": "全部",
@@ -498,7 +504,7 @@ const I18N = {
     "home.fDone": "已完成",
     "home.noneOpen": "没有未完成的题了，全都解开了。",
     "home.noneDone": "还没有人解开过题，去试试。",
-    "home.cardDone": "已完成 · 不能再点",
+    "home.cardDone": "已完成 · 点开看答案",
     "adm.reset": "标记未解开",
     "pz.img": "图片加载失败",
     "pz.zoom": "点击放大",
@@ -1472,9 +1478,7 @@ function viewHome(app) {
       '<div class="body"><h3>' + esc(puzzleTitle(p)) + '</h3>' +
       (p.note ? '<p class="note">' + esc(p.note) + '</p>' : '') +
       '<div class="foot">' + esc(p.solved ? t("home.cardDone") : t("home.card")) + '</div></div>';
-    return p.solved
-      ? '<div class="card done">' + inner + '</div>'
-      : '<a class="card" href="#/p/' + encodeURIComponent(p.id) + '">' + inner + '</a>';
+    return '<a class="card' + (p.solved ? ' done' : '') + '" href="#/p/' + encodeURIComponent(p.id) + '">' + inner + '</a>';
   }).join("");
 
   app.innerHTML =
@@ -1532,10 +1536,7 @@ function viewPuzzle(app, id) {
     app.innerHTML = '<div class="empty">' + esc(t("pz.gone")) + '<br><a class="back" href="#/">' + esc(t("pz.back")) + '</a></div>';
     return;
   }
-  if (p.solved) {
-    app.innerHTML = '<div class="empty">' + esc(t("pz.solved")) + '<br><a class="back" href="#/">' + esc(t("pz.back")) + '</a></div>';
-    return;
-  }
+  const solved = !!p.solved;
   app.innerHTML =
     '<div class="pz">' +
       '<div class="pz-left">' +
@@ -1545,19 +1546,22 @@ function viewPuzzle(app, id) {
         (p.note ? '<p class="pz-note">' + esc(p.note) + '</p>' : '') + '</div>' +
       '</div>' +
       '<div class="pz-right">' +
-        '<div class="map-tools"><span class="hint">' + esc(t("pz.hint")) + '</span>' +
+        '<div class="map-tools"><span class="hint">' + esc(solved ? t("pz.answerHint") : t("pz.hint")) + '</span>' +
         '<button class="btn ghost sm" id="btnLayer">' + esc(t("pz.sat")) + '</button></div>' +
         '<div class="map" id="map"></div>' +
-        '<div class="two" style="margin-top:12px">' +
-          '<div class="field" style="margin:0"><label>lat</label>' +
-          '<input type="number" id="gLat" step="0.000001" placeholder="30.659462"></div>' +
-          '<div class="field" style="margin:0"><label>lng</label>' +
-          '<input type="number" id="gLng" step="0.000001" placeholder="104.065735"></div>' +
-        '</div>' +
-        '<p class="tip" id="coordTip">' + esc(t("pz.coord")) + '</p>' +
-        '<div class="pz-actions"><button class="btn" id="btnCheck" disabled>' + esc(t("pz.check")) + '</button>' +
-        '<button class="btn ghost sm" id="btnReset">' + esc(t("pz.reset")) + '</button>' +
-        '<div class="result" id="result"></div></div>' +
+        (solved
+          ? '<div class="result ok" id="answerBox">' + esc(t("pz.answered")) +
+            '<b>' + p.lat.toFixed(6) + ', ' + p.lng.toFixed(6) + '</b></div>'
+          : '<div class="two" style="margin-top:12px">' +
+            '<div class="field" style="margin:0"><label>lat</label>' +
+            '<input type="number" id="gLat" step="0.000001" placeholder="30.659462"></div>' +
+            '<div class="field" style="margin:0"><label>lng</label>' +
+            '<input type="number" id="gLng" step="0.000001" placeholder="104.065735"></div>' +
+            '</div>' +
+            '<p class="tip" id="coordTip">' + esc(t("pz.coord")) + '</p>' +
+            '<div class="pz-actions"><button class="btn" id="btnCheck" disabled>' + esc(t("pz.check")) + '</button>' +
+            '<button class="btn ghost sm" id="btnReset">' + esc(t("pz.reset")) + '</button>' +
+            '<div class="result" id="result"></div></div>') +
       '</div>' +
     '</div>';
 
@@ -1571,11 +1575,29 @@ function viewPuzzle(app, id) {
   hint.textContent = t("pz.zoom");
   shot.parentNode.appendChild(hint);
 
-  let guess = null, tries = 0, locked = false;
+  let guess = null, tries = 0, locked = solved;
 
-  createMap($("#map"), { center: [34.5, 108.9], zoom: window.innerWidth < 640 ? 3 : 4 }).then(map => {
+  const bindLayer = map => {
+    const btn = $("#btnLayer");
+    if (!btn) return;
+    btn.onclick = e => {
+      const sat = e.target.dataset.sat === "1";
+      map.setMode(sat ? "std" : "sat");
+      e.target.dataset.sat = sat ? "0" : "1";
+      e.target.textContent = sat ? t("pz.sat") : t("pz.road");
+    };
+  };
+
+  createMap($("#map"), { center: solved ? [p.lat, p.lng] : [34.5, 108.9], zoom: solved ? 12 : (window.innerWidth < 640 ? 3 : 4) }).then(map => {
     if (!map) return;
     state.map = map;
+    bindLayer(map);
+    if (solved) {
+      map.marker("answer", p.lat, p.lng, "#3ddc97");
+      map.circle("r", p.lat, p.lng, RADIUS, "#3ddc97");
+      map.resize();
+      return;
+    }
     const placeGuess = (lat, lng, pan) => {
       if (locked) return;
       guess = [lat, lng];
@@ -1635,12 +1657,6 @@ function viewPuzzle(app, id) {
       const res = $("#result");
       res.className = "result";
       res.textContent = "";
-    };
-    $("#btnLayer").onclick = e => {
-      const sat = e.target.dataset.sat === "1";
-      map.setMode(sat ? "std" : "sat");
-      e.target.dataset.sat = sat ? "0" : "1";
-      e.target.textContent = sat ? t("pz.sat") : t("pz.road");
     };
     map.resize();
   });

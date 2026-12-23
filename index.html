@@ -129,6 +129,7 @@ main{position:relative;z-index:1;max-width:1180px;margin:0 auto;padding:26px 20p
 #answerBox{margin-top:12px;flex:none}
 #answerBox b{margin-left:6px;font-variant-numeric:tabular-nums}
 .result.no{color:var(--warn)}
+.dirtip{color:#7fd4ff;font-size:13px}
 .leaflet-container{background:#0d141c;font-family:inherit}
 .leaflet-control-attribution{display:none}
 .leaflet-bar a{background:#16202c!important;color:#dfe9f3!important;border-color:#26333f!important}
@@ -329,6 +330,9 @@ const I18N = {
     "pz.tryOne": "1 try",
     "pz.tryMany": "{n} tries",
     "pz.wrong": "Not right. Take another look.",
+    "pz.dir": "Hint: the answer is to the {dir} of your pin.",
+    "dir.N": "north", "dir.NE": "northeast", "dir.E": "east", "dir.SE": "southeast",
+    "dir.S": "south", "dir.SW": "southwest", "dir.W": "west", "dir.NW": "northwest",
     "pz.none": "Puzzle not found",
     "pz.answerHint": "Finished. The green pin is the answer.",
     "pz.answered": "This one is done. Answer: ",
@@ -490,6 +494,9 @@ const I18N = {
     "pz.tryOne": "1 次",
     "pz.tryMany": "{n} 次",
     "pz.wrong": "选错了，重新找找。",
+    "pz.dir": "提示：答案在你选的点的{dir}方向。",
+    "dir.N": "正北", "dir.NE": "东北", "dir.E": "正东", "dir.SE": "东南",
+    "dir.S": "正南", "dir.SW": "西南", "dir.W": "正西", "dir.NW": "西北",
     "pz.none": "没有找到这道题",
     "pz.answerHint": "这道已经完成，绿色圆点就是答案位置",
     "pz.answered": "这道题已完成，答案：",
@@ -786,6 +793,19 @@ function toast(msg) {
 }
 
 const toRad = d => d * Math.PI / 180;
+function bearingOf(a, b) {
+  const r = Math.PI / 180;
+  const y = Math.sin((b[1] - a[1]) * r) * Math.cos(b[0] * r);
+  const x = Math.cos(a[0] * r) * Math.sin(b[0] * r) - Math.sin(a[0] * r) * Math.cos(b[0] * r) * Math.cos((b[1] - a[1]) * r);
+  const deg = (Math.atan2(y, x) / r + 360) % 360;
+  return deg;
+}
+
+function dirKey(deg) {
+  const keys = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"];
+  return keys[Math.round(deg / 45) % 8];
+}
+
 function dist(a, b) {
   const R = 6371008.8;
   const p1 = toRad(a[0]), p2 = toRad(b[0]);
@@ -1644,7 +1664,12 @@ function viewPuzzle(app, id) {
         markSolved(p.id);
       } else {
         res.className = "result no";
-        res.textContent = t("pz.wrong");
+        if (tries % 3 === 0) {
+          res.innerHTML = esc(t("pz.wrong")) + '<br><span class="dirtip">' +
+            esc(t("pz.dir", { dir: t("dir." + dirKey(bearingOf(guess, [p.lat, p.lng]))) })) + '</span>';
+        } else {
+          res.textContent = t("pz.wrong");
+        }
       }
     };
     $("#btnReset").onclick = () => {

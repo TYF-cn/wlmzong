@@ -351,9 +351,9 @@ const DOC = {
 };
 
 const EGG_TITLES = [
-  "Mizong 使用说明：从第一道题到发布新题（完整讲解）",
-  "看图猜地点怎么玩？Mizong 全部功能一段听完",
-  "Mizong 站点所有功能讲解，含管理员发布与改删",
+  "Mizong 使用教程：从第一道题到发布新题（4 分钟完整版）",
+  "看图猜地点怎么玩？Mizong 全流程实操演示 1080P",
+  "【教程】Mizong 站点所有功能上手，含管理员发布与改删",
   "三分钟学会 Mizong：选点、提交、看答案、上传带定位的照片"
 ];
 const EGG_PICK = EGG_TITLES[Math.floor(Math.random() * EGG_TITLES.length)];
@@ -381,7 +381,7 @@ function render() {
   document.getElementById("btnLang").textContent = lang === "zh" ? "EN" : "中文";
   document.getElementById("foot").innerHTML = esc(d.foot) +
     (lang === "zh"
-      ? '<p class="egg">配套音频：<a href="https://b23.tv/BV123KLzQEED" target="_blank" rel="noopener">' + esc(EGG_PICK) + '</a></p>'
+      ? '<p class="egg">配套视频：<a href="https://b23.tv/BV123KLzQEED" target="_blank" rel="noopener">' + esc(EGG_PICK) + '</a></p>'
       : "");
   document.getElementById("toc").innerHTML = "<div>" + esc(d.tocLabel) + "</div>" +
     d.secs.map((s, i) => '<a href="#' + s.id + '">' +

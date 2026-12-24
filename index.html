@@ -284,10 +284,10 @@ const SB = {
 };
 const RADIUS = 300;
 const EGG_TITLES = [
-  "Mizong 怎么玩？看图猜地点全流程演示（含方向提示怎么用）",
-  "【实拍】看图猜地点第一视角，三分钟带你摸清玩法",
-  "Mizong 入门教学：点地图选点、输经纬度、看答案复盘",
-  "看图猜地点上手实录：一段视频看懂所有操作"
+  "Mizong 怎么玩？看图猜地点玩法说明（含方向提示怎么用）",
+  "看图猜地点第一视角实录，三分钟摸清玩法",
+  "Mizong 入门讲解：点地图选点、输经纬度、看答案复盘",
+  "看图猜地点玩法速听：一次讲清所有操作"
 ];
 const EGG_PICK = EGG_TITLES[Math.floor(Math.random() * EGG_TITLES.length)];
 const TILES = {
@@ -1549,7 +1549,7 @@ function viewHome(app) {
       '<button class="search-clear" id="homeQClear" hidden>✕</button></div>' +
     '<div id="gridBox"></div>' +
     (lang === "zh"
-      ? '<p class="egg">配套视频：<a href="https://www.bilibili.com/video/BV1GJ411x7h7/" target="_blank" rel="noopener">' + esc(EGG_PICK) + '</a></p>'
+      ? '<p class="egg">配套音频：<a href="https://b23.tv/BV123KLzQEED" target="_blank" rel="noopener">' + esc(EGG_PICK) + '</a></p>'
       : '');
 
   const qb = $("#homeQ"), qc = $("#homeQClear");

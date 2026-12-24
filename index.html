@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="zh-CN">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -611,7 +611,7 @@ const I18N = {
   }
 };
 
-let lang = localStorage.getItem("mz_lang") === "zh" ? "zh" : "en";
+let lang = localStorage.getItem("mz_lang") === "en" ? "en" : "zh";
 document.documentElement.lang = lang === "zh" ? "zh-CN" : "en";
 
 function t(key, vars) {

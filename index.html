@@ -127,6 +127,9 @@ main{position:relative;z-index:1;max-width:1180px;margin:0 auto;padding:26px 20p
 .result{font-size:14px;line-height:1.7;flex:1;min-width:200px}
 .result.ok{color:var(--accent);font-weight:650}
 #answerBox{margin-top:12px;flex:none}
+.doc-link{margin:0 0 20px;font-size:14px}
+.doc-link a{display:inline-flex;align-items:center;gap:6px;color:var(--accent2);padding:7px 13px;border-radius:10px;background:rgba(87,184,255,.1);box-shadow:inset 0 0 0 1px rgba(87,184,255,.26);transition:.16s}
+.doc-link a:hover{background:rgba(87,184,255,.18)}
 .searchbar{position:relative;max-width:420px;margin:0 0 18px}
 .searchbar .search{width:100%;background:var(--panel);border:1px solid var(--line);border-radius:12px;color:var(--text);font-size:14px;padding:10px 38px 10px 13px;outline:none;font-family:inherit}
 .searchbar .search:focus{border-color:#2f4a66}
@@ -288,6 +291,7 @@ const I18N = {
     brand: "Mizong",
     "nav.home": "Home",
     "nav.admin": "Admin",
+    "nav.doc": "Docs",
     "auth.login": "Log in",
     "auth.logout": "Log out",
     "auth.done": "Signed in",
@@ -353,6 +357,7 @@ const I18N = {
     "home.noneDone": "No puzzle solved yet. Go crack one.",
     "home.cardDone": "Solved · tap to see the answer",
     "home.searchPh": "Search by title or remark",
+    "home.docLink": "How to use this site →",
     "home.noMatch": "Nothing matches “{q}”.",
     "adm.reset": "Mark unsolved",
     "pz.img": "Image failed to load",
@@ -454,6 +459,7 @@ const I18N = {
     brand: "迷踪",
     "nav.home": "首页",
     "nav.admin": "管理员",
+    "nav.doc": "文档",
     "auth.login": "登录",
     "auth.logout": "退出",
     "auth.done": "已登录",
@@ -519,6 +525,7 @@ const I18N = {
     "home.noneDone": "还没有人解开过题，去试试。",
     "home.cardDone": "已完成 · 点开看答案",
     "home.searchPh": "按标题或备注搜索",
+    "home.docLink": "使用说明 · 全部功能怎么用 →",
     "home.noMatch": "没有匹配「{q}」的题目。",
     "adm.reset": "标记未解开",
     "pz.img": "图片加载失败",
@@ -1427,6 +1434,7 @@ function renderHeader() {
   const route = state.route;
   $("#nav").innerHTML =
     '<a href="#/" class="' + (route === "home" ? "on" : "") + '">' + esc(t("nav.home")) + '</a>' +
+    '<a href="docs/">' + esc(t("nav.doc")) + '</a>' +
     (admin ? '<a href="#/admin" class="' + (route === "admin" || route === "new" || route === "edit" ? "on" : "") + '">' + esc(t("nav.admin")) + '</a>' : '');
   const act = $("#actions");
   act.innerHTML = '<button class="lang-btn" id="btnLang">' + (lang === "zh" ? "EN" : "中文") + '</button>' +
@@ -1529,6 +1537,7 @@ function viewHome(app) {
     '<section class="hero">' +
     '<h1>' + esc(t("home.h1")) + '</h1>' +
     '<p>' + esc(t("home.p")) + '</p>' +
+    '<p class="doc-link"><a href="docs/">' + esc(t("home.docLink")) + '</a></p>' +
     '<div class="filter-bar">' +
     '<div class="filter-tabs">' +
     [["open", t("home.fOpen")], ["done", t("home.fDone")], ["all", t("home.fAll")]].map(f =>

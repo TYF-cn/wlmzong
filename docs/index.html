@@ -381,7 +381,7 @@ function render() {
   document.getElementById("btnLang").textContent = lang === "zh" ? "EN" : "中文";
   document.getElementById("foot").innerHTML = esc(d.foot) +
     (lang === "zh"
-      ? '<p class="egg">配套视频：<a href="https://b23.tv/BV123KLzQEED" target="_blank" rel="noopener">' + esc(EGG_PICK) + '</a></p>'
+      ? '<p class="egg">配套视频：<a href="https://music.163.com/song/media/outer/url?id=5221167.mp3" target="_blank" rel="noopener">' + esc(EGG_PICK) + '</a></p>'
       : "");
   document.getElementById("toc").innerHTML = "<div>" + esc(d.tocLabel) + "</div>" +
     d.secs.map((s, i) => '<a href="#' + s.id + '">' +

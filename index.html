@@ -65,6 +65,9 @@ button{font-family:inherit}
 .lang-btn:hover{color:var(--text);border-color:#31465c}
 main{position:relative;z-index:1;max-width:1180px;margin:0 auto;padding:26px 20px 70px}
 .hero{margin:14px 0 26px}
+.egg{margin:26px 0 0;font-size:12.5px;color:#728699;line-height:1.9}
+.egg a{color:#8fb4d4;border-bottom:1px dotted rgba(143,180,212,.4)}
+.egg a:hover{color:var(--accent2);border-bottom-color:var(--accent2)}
 .hero h1{
   font-size:clamp(26px,4vw,38px);margin:0 0 10px;line-height:1.22;letter-spacing:-.4px;
   background:linear-gradient(100deg,#fff,#b9d6ff 60%,var(--accent));-webkit-background-clip:text;background-clip:text;color:transparent;
@@ -280,6 +283,13 @@ const SB = {
   bucket: "img"
 };
 const RADIUS = 300;
+const EGG_TITLES = [
+  "Mizong 怎么玩？看图猜地点全流程演示（含方向提示怎么用）",
+  "【实拍】看图猜地点第一视角，三分钟带你摸清玩法",
+  "Mizong 入门教学：点地图选点、输经纬度、看答案复盘",
+  "看图猜地点上手实录：一段视频看懂所有操作"
+];
+const EGG_PICK = EGG_TITLES[Math.floor(Math.random() * EGG_TITLES.length)];
 const TILES = {
   std: "https://webrd0{s}.is.autonavi.com/appmaptile?lang=zh_cn&size=1&scale=1&style=8&x={x}&y={y}&z={z}",
   sat: "https://webst0{s}.is.autonavi.com/appmaptile?style=6&x={x}&y={y}&z={z}"
@@ -1537,7 +1547,10 @@ function viewHome(app) {
     '<div class="searchbar"><input type="text" id="homeQ" class="search" placeholder="' +
       esc(t("home.searchPh")) + '" spellcheck="false" autocomplete="off">' +
       '<button class="search-clear" id="homeQClear" hidden>✕</button></div>' +
-    '<div id="gridBox"></div>';
+    '<div id="gridBox"></div>' +
+    (lang === "zh"
+      ? '<p class="egg">配套视频：<a href="https://www.bilibili.com/video/BV1GJ411x7h7/" target="_blank" rel="noopener">' + esc(EGG_PICK) + '</a></p>'
+      : '');
 
   const qb = $("#homeQ"), qc = $("#homeQClear");
   if (qb) {

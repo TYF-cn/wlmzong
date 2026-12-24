@@ -35,10 +35,11 @@ a:hover{text-decoration:underline}
 .brand{display:flex;align-items:center;gap:10px;font-weight:700;letter-spacing:.5px;color:var(--text);text-decoration:none}
 .brand-badge{width:32px;height:32px;border-radius:9px;display:block;object-fit:contain;box-shadow:0 6px 18px rgba(61,220,151,.28)}
 .brand-name{font-size:17px}
-.topbar .doc-tag{font-size:12px;color:var(--muted);padding:3px 9px;border-radius:8px;background:rgba(87,184,255,.12);box-shadow:inset 0 0 0 1px rgba(87,184,255,.25)}
+.doc-tag{font-size:12px;color:var(--muted);padding:3px 9px;border-radius:8px;background:rgba(87,184,255,.12);box-shadow:inset 0 0 0 1px rgba(87,184,255,.25)}
 .topbar .back{margin-left:auto;font-size:13px;color:var(--muted);padding:7px 12px;border-radius:10px}
 .topbar .back:hover{color:var(--text);background:rgba(255,255,255,.05);text-decoration:none}
-
+.lang-btn{border:1px solid var(--line);background:transparent;color:var(--text);padding:6px 12px;border-radius:9px;font-size:13px;cursor:pointer;font-family:inherit}
+.lang-btn:hover{background:rgba(255,255,255,.06)}
 .wrap{position:relative;z-index:1;display:flex;gap:34px;max-width:1120px;margin:0 auto;padding:30px 22px 90px}
 aside{width:216px;flex:none}
 nav.toc{position:sticky;top:84px;font-size:13.5px}
@@ -47,7 +48,6 @@ nav.toc a{display:block;padding:6px 10px;border-radius:9px;color:var(--muted);bo
 nav.toc a:hover{color:var(--text);background:rgba(255,255,255,.04);text-decoration:none}
 main{flex:1;min-width:0}
 .lead{font-size:14.5px;color:var(--muted);margin:0 0 26px}
-
 h3.sec{
   font-size:19px;margin:0 0 12px;line-height:1.5;font-weight:700;
   padding-top:8px;scroll-margin-top:76px;
@@ -63,7 +63,7 @@ h4:first-of-type{margin-top:6px}
 p{margin:0 0 12px;font-size:14.5px}
 ul,ol{margin:0 0 14px;padding-left:22px;font-size:14.5px}
 li{margin:0 0 7px}
-li b,p b{color:#fff}
+li b,p b,dd b{color:#fff}
 code{background:rgba(255,255,255,.07);border-radius:6px;padding:1px 6px;font-size:13px;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:#cfe3f5}
 .kbd{display:inline-block;min-width:22px;text-align:center;padding:1px 7px;border-radius:6px;background:rgba(255,255,255,.09);box-shadow:inset 0 0 0 1px var(--line);font-size:12.5px;font-family:ui-monospace,Menlo,monospace;color:#dbe9f6}
 .note{border-left:2px solid var(--accent2);background:rgba(87,184,255,.07);border-radius:0 10px 10px 0;padding:10px 14px;margin:0 0 14px;font-size:13.5px;color:#c6d8e8}
@@ -77,15 +77,16 @@ tr:last-child td{border-bottom:0}
 .steps{counter-reset:s;list-style:none;padding-left:0}
 .steps li{counter-increment:s;position:relative;padding-left:30px;margin-bottom:10px}
 .steps li::before{content:counter(s);position:absolute;left:0;top:2px;width:20px;height:20px;border-radius:50%;display:grid;place-items:center;font-size:12px;color:#04211a;background:rgba(61,220,151,.85)}
-.faq dt{font-weight:600;margin:16px 0 4px;color:#fff;font-size:14.5px}
-.faq dd{margin:0 0 12px;font-size:14px;color:#cfdcea}
+dl.faq{margin:0}
+dl.faq dt{font-weight:600;margin:16px 0 4px;color:#fff;font-size:14.5px}
+dl.faq dd{margin:0 0 12px;font-size:14px;color:#cfdcea}
 footer{position:relative;z-index:1;text-align:center;color:var(--muted);font-size:12.5px;padding:0 20px 40px}
 @media (max-width:820px){
   aside{display:none}
   .wrap{padding:20px 14px 70px}
   section{padding:18px 16px 6px}
   .topbar{padding:0 14px;gap:10px}
-  .topbar .doc-tag{display:none}
+  .doc-tag{display:none}
 }
 </style>
 </head>
@@ -93,178 +94,300 @@ footer{position:relative;z-index:1;text-align:center;color:var(--muted);font-siz
 
 <header class="topbar">
   <a class="brand" href="../"><img class="brand-badge" src="../logo.svg" alt="" width="32" height="32"><span class="brand-name">Mizong</span></a>
-  <span class="doc-tag">操作文档</span>
-  <a class="back" href="../">← 回到首页</a>
+  <span class="doc-tag" id="docTag">操作文档</span>
+  <button class="lang-btn" id="btnLang">EN</button>
+  <a class="back" href="../" id="backLink">← 回到首页</a>
 </header>
 
 <div class="wrap">
-  <aside>
-    <nav class="toc">
-      <div>目录</div>
-      <a href="#start">一、这是什么，怎么玩</a>
-      <a href="#home">二、首页</a>
-      <a href="#puzzle">三、答题页</a>
-      <a href="#viewer">四、大图查看器</a>
-      <a href="#done">五、已完成的题</a>
-      <a href="#admin">六、管理员后台</a>
-      <a href="#upload">七、上传图片与 EXIF</a>
-      <a href="#data">八、数据与同步</a>
-      <a href="#keys">九、快捷键总表</a>
-      <a href="#faq">十、常见问题</a>
-    </nav>
-  </aside>
-
-  <main>
-    <p class="lead">这份文档把站点的每个按钮、每条规则都写清楚了。看一遍基本不会再卡住；只想查某个功能，用左边的目录跳转。</p>
-
-    <section id="start">
-      <h3 class="sec"><i>1</i>这是什么，怎么玩</h3>
-      <p>「Mizong」是一个看图猜地点的站点：每道题给你一张照片，你要在悬停的地图上标出这张照片拍在哪儿。落点离真实位置 <b>300 米以内</b> 就算答对，一次不中就继续试，次数不限。</p>
-      <p>页面右上角可以切换中文 / English；除了看题答题，管理员登录后还能发布新题、改题、删题。</p>
-    </section>
-
-    <section id="home">
-      <h3 class="sec"><i>2</i>首页</h3>
-      <h4>筛选与排序</h4>
-      <p>筛选条有三档：<b>未完成</b> / <b>已完成</b> / <b>全部</b>，每档后面跟着对应的题目数量。右侧两个按钮是排序：<b>最新</b>（按发布时间倒序）、<b>最早</b>（正序）。筛选和排序都会被记住，下次打开还是你上次选的。</p>
-      <h4>搜索</h4>
-      <p>筛选条下面是搜索框，输入标题或备注里的关键词就会实时过滤卡片。搜索时不受筛选限制，会把未完成和已完成一起找出来；按 <span class="kbd">Esc</span> 或点输入框右侧的 ✕ 清空。</p>
-      <h4>统计与数据状态</h4>
-      <p>四格数字依次是：题目总数、已解开数、判定半径（300 米）、数据来源。<b>云端同步</b> 说明列表从服务器取到了最新数据；<b>本地缓存</b> 说明没连上服务器，正在用上次存在浏览器里的副本，下面会跟一行具体原因。</p>
-      <h4>卡片</h4>
-      <p>每张卡片是题目缩略图 + 标题 + 备注。未完成的角标是「迷踪」，已完成的角标是绿色「已完成」并且整卡变暗。点卡片进题。</p>
-    </section>
-
-    <section id="puzzle">
-      <h3 class="sec"><i>3</i>答题页</h3>
-      <p>左边是照片，右边是地图，中间那行字是当前状态提示。</p>
-      <h4>两种选点方式</h4>
-      <ul>
-        <li><b>点地图</b>：在右侧地图上点一下，落一个绿色指针；再点别处就是移动指针。</li>
-        <li><b>输经纬度</b>：地图下方两个输入框，纬度和经度都填好，指针会自动跳到那个坐标。按 <span class="kbd">Enter</span> 直接提交，不用去点按钮。</li>
-      </ul>
-      <p>地图右上角有 <b>卫星</b> / <b>路网</b> 两个底图切换；右下角可以缩放。</p>
-      <h4>提交与判定</h4>
-      <p>指针放好后按「提交答案」，系统算出你与真实位置的实际距离：</p>
-      <ul>
-        <li>300 米以内：判对，这道题被标成已完成，并告诉你的误差距离和用了几次。</li>
-        <li>超过 300 米：判错，可以继续试，不会扣任何东西。</li>
-      </ul>
-      <p>「清空指针」会把地图上的落点去掉，重新开始。</p>
-      <h4>方向提示</h4>
-      <div class="note">每答错 <b>3 的倍数</b> 次（第 3、6、9… 次），提示区会多出一行方向提示，例如「提示：答案在你选的点的东北方向」。它只说八方位中的一个方向，<b>永远不会告诉你距离</b>。</div>
-    </section>
-
-    <section id="viewer">
-      <h3 class="sec"><i>4</i>大图查看器</h3>
-      <p>答题页的照片、首页缩略图画质都不如原图，看不清细节时点一下照片，会打开全屏黑底查看器。</p>
-      <table>
-        <thead><tr><th>操作</th><th>电脑</th><th>手机 / 平板</th></tr></thead>
-        <tbody>
-          <tr><td>放大</td><td>滚轮上滚，或点底部 +，或按 <span class="kbd">+</span></td><td>双指捏合张开，或点 +</td></tr>
-          <tr><td>缩小</td><td>滚轮下滚，或点底部 −，或按 <span class="kbd">-</span></td><td>双指捏合收拢，或点 −</td></tr>
-          <tr><td>移动画面</td><td>按住拖拽</td><td>单指拖动</td></tr>
-          <tr><td>100% / 300% 切换</td><td>双击</td><td>双击</td></tr>
-          <tr><td>回到原始比例</td><td>点底部回转箭头，或按 <span class="kbd">0</span></td><td>点底部回转箭头</td></tr>
-          <tr><td>关闭</td><td>点右上 ✕，或按 <span class="kbd">Esc</span></td><td>点右上 ✕</td></tr>
-        </tbody>
-      </table>
-      <p>缩放范围 1–8 倍；缩到边缘会回弹，右下角实时显示当前百分比。</p>
-    </section>
-
-    <section id="done">
-      <h3 class="sec"><i>5</i>已完成的题</h3>
-      <p>解开的题随时可以点开回看，但已经不能再作答：地图直接定位到答案位置，画一个绿点加 300 米判定圈，下方标出准确经纬度，没有输入框也没有提交按钮。可以借此复盘自己当初差在哪个方向。</p>
-    </section>
-
-    <section id="admin">
-      <h3 class="sec"><i>6</i>管理员后台</h3>
-      <h4>登录</h4>
-      <p>点右上角「登录」输入管理员邮箱和密码。登录状态会保存在这台设备的浏览器里，下次打开还在；点「退出」清除。未登录时看不到「管理员」入口，也进不了发布页。</p>
-      <h4>题目列表</h4>
-      <p>后台列出所有题目，每条带缩略图、标题、坐标和状态，右侧是操作按钮：</p>
-      <ul>
-        <li><b>修改</b>：进编辑页，改图、改坐标、改标题备注，保存后立即生效。</li>
-        <li><b>删除</b>：删掉这道题，同时把云端桶里对应的图片一起删掉，不占存储额度。</li>
-        <li><b>标记未解开</b>（已完成的题才有）：把这道题的完成状态清掉，让所有人都能重新答。</li>
-      </ul>
-      <h4>发布新题</h4>
-      <ol class="steps">
-        <li>点「＋ 新增迷踪」进入发布页。</li>
-        <li>选图：可以<b>填图片链接</b>，也可以<b>从电脑上传</b>本地图片。</li>
-        <li>在地图上点出正确位置，或直接输入经纬度。</li>
-        <li>填标题（不填会自动叫「第 N 道迷踪」）和备注（可选）。</li>
-        <li>点发布，题目立刻出现在首页。</li>
-      </ol>
-      <h4>存储面板</h4>
-      <p>后台底部三个按钮用于排查连接问题：<b>测试连接</b> 检查数据库能不能读写；<b>网络自检</b> 在黑框里打印当前网络与接口返回，出问题把这个框截图最有用；<b>立即拉取</b> 手动从云端拉一次最新列表，绕过 30 秒自动同步。</p>
-    </section>
-
-    <section id="upload">
-      <h3 class="sec"><i>7</i>上传图片与 EXIF</h3>
-      <h4>自动压缩</h4>
-      <p>选好图片后会显示一行信息，例如 <code>JPEG · 原件 4.79 MB · 上传 359 KB</code>。前半是原图格式和大小，后半是上传到仓库的实际体积——图片会被压到长边 1400 像素、质量 0.82，所以体积小很多，这是正常的，不是文件被换掉了。</p>
-      <h4>自动读经纬度</h4>
-      <p>如果照片里带了 GPS 信息，上传后会直接填好经纬度，你只要核对一下。读不到时会提示「文件里有 GPS 段，但坐标没读出来」并给出原始分数值，这时需要你在地图上手动点位置。</p>
-      <div class="note warn"><strong>为什么明明照片有位置却读不到：</strong>手机相册里选的图，很多 App 交给浏览器时已经不是原文件，而是转码后的副本（常见是 WebP），元数据在转码时被丢掉了。想保证读到坐标，用上传框下面的小字入口「从手机文件夹选择原图」，进 <code>DCIM/Camera/</code> 挑 <code>IMG_*.jpg</code> 原图上传。注意相册「详情」里显示的拍摄地点可能来自媒体库推断，不等于照片里真的写了 GPS。</div>
-      <h4>覆盖上传</h4>
-      <p>编辑已有题目并换了图片时，新图会写成同一个对象名覆盖旧图，不会在桶里多留一份垃圾文件，旧图同时清掉。</p>
-    </section>
-
-    <section id="data">
-      <h3 class="sec"><i>8</i>数据与同步</h3>
-      <p>所有题目存在云端数据库（Supabase），图片存在同一个项目的公开存储桶里。也就是说：所有人打开看到的是同一份题目列表，一道题被别人解开后，你看到的也是「已完成」。</p>
-      <ul>
-        <li>首页、后台每 <b>30 秒</b> 自动同步一次；切回这个标签页时也会立刻拉一次。</li>
-        <li>答题页不会自动重绘，避免你正在看地图时被刷掉。</li>
-        <li>页面里内置的 key 只有读权限，新增、修改、删除必须管理员登录。</li>
-        <li>没联网时用浏览器本地缓存显示，联网后自动覆盖成云端最新版本。</li>
-      </ul>
-    </section>
-
-    <section id="keys">
-      <h3 class="sec"><i>9</i>快捷键总表</h3>
-      <table>
-        <thead><tr><th>按键</th><th>作用</th><th>生效范围</th></tr></thead>
-        <tbody>
-          <tr><td><span class="kbd">Enter</span></td><td>提交当前经纬度作为答案</td><td>答题页输入框内</td></tr>
-          <tr><td><span class="kbd">Esc</span></td><td>关闭登录窗口 / 关闭大图查看器</td><td>全局</td></tr>
-          <tr><td><span class="kbd">Esc</span></td><td>清空首页搜索关键词</td><td>搜索框内</td></tr>
-          <tr><td><span class="kbd">+</span> / <span class="kbd">-</span></td><td>放大 / 缩小</td><td>大图查看器打开时</td></tr>
-          <tr><td><span class="kbd">0</span></td><td>回到原始比例</td><td>大图查看器打开时</td></tr>
-        </tbody>
-      </table>
-    </section>
-
-    <section id="faq">
-      <h3 class="sec"><i>10</i>常见问题</h3>
-      <dl class="faq">
-        <dt>首页显示「本地缓存」是怎么回事？</dt>
-        <dd>说明浏览器没连上云端数据库，此时看到的是上次的缓存，能看到题但登录、发布都会失败。先确认网络正常，再到后台点「网络自检」，把黑框内容记下来。</dd>
-
-        <dt>点登录一直转圈，最后提示邮箱或密码错误？</dt>
-        <dd>密码没错的话，多半是这台设备到数据库的网络被挡住了（登录时真正在做的是访问服务器）。换 Wi-Fi / 移动网络再试一次可以快速区分；一直不通就需要后端换线路。</dd>
-
-        <dt>上传时提示「坐标是 0,0」或「GPS 段但坐标 0/0」？</dt>
-        <dd>这是文件里 GPS 字段本身是空的，不是解析出错。改用「从手机文件夹选择原图」入口挑 <code>DCIM/Camera/</code> 里的原图；仍然为空就手动在地图上点出位置。</dd>
-
-        <dt>为什么上传后的图片比原图小很多？</dt>
-        <dd>页面会自动压缩到长边 1400 像素、质量 0.82 再上传，用于省存储和加载时间。需要原图画质时不要走这个入口，直接在发布页填一个原图链接。</dd>
-
-        <dt>删了题目，图片还在桶里吗？</dt>
-        <dd>不在了。删除题目会连带删掉对应的图片对象；编辑换图时旧图也会被清掉，桶里不会累积无引用的图片。</dd>
-
-        <dt>答错很多次会不会有惩罚？</dt>
-        <dd>不会。次数只用于每 3 次给一个方向提示，判对只看最后一次落点是否在 300 米内。</dd>
-
-        <dt>为什么答对了别人看到也是已完成？</dt>
-        <dd>完成状态写在云端数据库里，是全局共享的，不是只存在你自己的浏览器。</dd>
-      </dl>
-    </section>
-
-  </main>
+  <aside><nav class="toc" id="toc"></nav></aside>
+  <main id="main"></main>
 </div>
 
-<footer>Mizong · 操作文档 · 文档随功能更新，发现和实际界面对不上可以直接反馈。</footer>
+<footer id="foot"></footer>
+
+<script>
+const K = "mz_lang";
+let lang = localStorage.getItem(K) === "en" ? "en" : "zh";
+const LK = s => '<span class="kbd">' + s + '</span>';
+
+const DOC = {
+  zh: {
+    title: "操作文档 · Mizong",
+    tag: "操作文档",
+    back: "← 回到首页",
+    tocLabel: "目录",
+    lead: "这份文档把站点的每个按钮、每条规则都写清楚了。看一遍基本不会再卡住；只想查某个功能，用左边的目录跳转。",
+    foot: "Mizong · 操作文档 · 文档随功能更新，发现和实际界面对不上可以直接反馈。",
+    secs: [
+      { id: "start", title: "这是什么，怎么玩", blocks: [
+        { t: "p", h: "「Mizong」是一个看图猜地点的站点：每道题给你一张照片，你要在地图上标出这张照片拍在哪儿。落点离真实位置 <b>300 米以内</b> 就算答对，一次不中就继续试，次数不限。" },
+        { t: "p", h: "页面右上角可以切换中文 / English；除了看题答题，管理员登录后还能发布新题、改题、删题。" }
+      ]},
+      { id: "home", title: "首页", blocks: [
+        { t: "h4", h: "筛选与排序" },
+        { t: "p", h: "筛选条有三档：<b>未完成</b> / <b>已完成</b> / <b>全部</b>，每档后面跟着对应的题目数量。右侧两个按钮是排序：<b>最新</b>（按发布时间倒序）、<b>最早</b>（正序）。筛选和排序都会被记住，下次打开还是你上次选的。" },
+        { t: "h4", h: "搜索" },
+        { t: "p", h: "筛选条下面是搜索框，输入标题或备注里的关键词就会实时过滤卡片。搜索时不受筛选限制，会把未完成和已完成一起找出来；按 " + LK("Esc") + " 或点输入框右侧的 ✕ 清空。" },
+        { t: "h4", h: "统计与数据状态" },
+        { t: "p", h: "四格数字依次是：题目总数、已解开数、判定半径（300 米）、数据来源。<b>云端同步</b> 说明列表从服务器取到了最新数据；<b>本地缓存</b> 说明没连上服务器，正在用上次存在浏览器里的副本，下面会跟一行具体原因。" },
+        { t: "h4", h: "卡片" },
+        { t: "p", h: "每张卡片是题目缩略图 + 标题 + 备注。未完成的角标是「迷踪」，已完成的角标是绿色「已完成」并且整卡变暗。点卡片进题。" }
+      ]},
+      { id: "puzzle", title: "答题页", blocks: [
+        { t: "p", h: "左边是照片，右边是地图，中间那行字是当前状态提示。" },
+        { t: "h4", h: "两种选点方式" },
+        { t: "ul", items: [
+          "<b>点地图</b>：在右侧地图上点一下，落一个绿色指针；再点别处就是移动指针。",
+          "<b>输经纬度</b>：地图下方两个输入框，纬度和经度都填好，指针会自动跳到那个坐标。按 " + LK("Enter") + " 直接提交，不用去点按钮。"
+        ]},
+        { t: "p", h: "地图右上角有 <b>卫星</b> / <b>路网</b> 两个底图切换；右下角可以缩放。" },
+        { t: "h4", h: "提交与判定" },
+        { t: "p", h: "指针放好后按「提交答案」，系统算出你与真实位置的实际距离：" },
+        { t: "ul", items: [
+          "300 米以内：判对，这道题被标成已完成，并告诉你的误差距离和用了几次。",
+          "超过 300 米：判错，可以继续试，不会扣任何东西。"
+        ]},
+        { t: "p", h: "「清空指针」会把地图上的落点去掉，重新开始。" },
+        { t: "h4", h: "方向提示" },
+        { t: "note", h: "每答错 <b>3 的倍数</b> 次（第 3、6、9… 次），提示区会多出一行方向提示，例如「提示：答案在你选的点的东北方向」。它只说八方位中的一个方向，<b>永远不会告诉你距离</b>。" }
+      ]},
+      { id: "viewer", title: "大图查看器", blocks: [
+        { t: "p", h: "答题页的照片、首页缩略图画质都不如原图，看不清细节时点一下照片，会打开全屏黑底查看器。" },
+        { t: "table", head: ["操作", "电脑", "手机 / 平板"], rows: [
+          ["放大", "滚轮上滚，或点底部 +，或按 " + LK("+"), "双指捏合张开，或点 +"],
+          ["缩小", "滚轮下滚，或点底部 −，或按 " + LK("-"), "双指捏合收拢，或点 −"],
+          ["移动画面", "按住拖拽", "单指拖动"],
+          ["100% / 300% 切换", "双击", "双击"],
+          ["回到原始比例", "点底部回转箭头，或按 " + LK("0"), "点底部回转箭头"],
+          ["关闭", "点右上 ✕，或按 " + LK("Esc"), "点右上 ✕"]
+        ]},
+        { t: "p", h: "缩放范围 1–8 倍；缩到边缘会回弹，右下角实时显示当前百分比。" }
+      ]},
+      { id: "done", title: "已完成的题", blocks: [
+        { t: "p", h: "解开的题随时可以点开回看，但已经不能再作答：地图直接定位到答案位置，画一个绿点加 300 米判定圈，下方标出准确经纬度，没有输入框也没有提交按钮。可以借此复盘自己当初差在哪个方向。" }
+      ]},
+      { id: "admin", title: "管理员后台", blocks: [
+        { t: "h4", h: "登录" },
+        { t: "p", h: "点右上角「登录」输入管理员邮箱和密码。登录状态会保存在这台设备的浏览器里，下次打开还在；点「退出」清除。未登录时看不到「管理员」入口，也进不了发布页。" },
+        { t: "h4", h: "题目列表" },
+        { t: "p", h: "后台列出所有题目，每条带缩略图、标题、坐标和状态，右侧是操作按钮：" },
+        { t: "ul", items: [
+          "<b>修改</b>：进编辑页，改图、改坐标、改标题备注，保存后立即生效。",
+          "<b>删除</b>：删掉这道题，同时把云端桶里对应的图片一起删掉，不占存储额度。",
+          "<b>标记未解开</b>（已完成的题才有）：把这道题的完成状态清掉，让所有人都能重新答。"
+        ]},
+        { t: "h4", h: "发布新题" },
+        { t: "ol", steps: true, items: [
+          "点「＋ 新增迷踪」进入发布页。",
+          "选图：可以<b>填图片链接</b>，也可以<b>从电脑上传</b>本地图片。",
+          "在地图上点出正确位置，或直接输入经纬度。",
+          "填标题（不填会自动叫「第 N 道迷踪」）和备注（可选）。",
+          "点发布，题目立刻出现在首页。"
+        ]},
+        { t: "h4", h: "存储面板" },
+        { t: "p", h: "后台底部三个按钮用于排查连接问题：<b>测试连接</b> 检查数据库能不能读写；<b>网络自检</b> 在黑框里打印当前网络与接口返回，出问题把这个框截图最有用；<b>立即拉取</b> 手动从云端拉一次最新列表，绕过 30 秒自动同步。" }
+      ]},
+      { id: "upload", title: "上传图片与 EXIF", blocks: [
+        { t: "h4", h: "自动压缩" },
+        { t: "p", h: "选好图片后会显示一行信息，例如 <code>JPEG · 原件 4.79 MB · 上传 359 KB</code>。前半是原图格式和大小，后半是上传到仓库的实际体积——图片会被压到长边 1400 像素、质量 0.82，所以体积小很多，这是正常的，不是文件被换掉了。" },
+        { t: "h4", h: "自动读经纬度" },
+        { t: "p", h: "如果照片里带了 GPS 信息，上传后会直接填好经纬度，你只要核对一下。读不到时会提示「文件里有 GPS 段，但坐标没读出来」并给出原始分数值，这时需要你在地图上手动点位置。" },
+        { t: "note warn", h: "<strong>为什么明明照片有位置却读不到：</strong>手机相册里选的图，很多 App 交给浏览器时已经不是原文件，而是转码后的副本（常见是 WebP），元数据在转码时被丢掉了。想保证读到坐标，用上传框下面的小字入口「从手机文件夹选择原图」，进 <code>DCIM/Camera/</code> 挑 <code>IMG_*.jpg</code> 原图上传。注意相册「详情」里显示的拍摄地点可能来自媒体库推断，不等于照片里真的写了 GPS。" },
+        { t: "h4", h: "覆盖上传" },
+        { t: "p", h: "编辑已有题目并换了图片时，新图会写成同一个对象名覆盖旧图，不会在桶里多留一份垃圾文件，旧图同时清掉。" }
+      ]},
+      { id: "data", title: "数据与同步", blocks: [
+        { t: "p", h: "所有题目存在云端数据库（Supabase），图片存在同一个项目的公开存储桶里。也就是说：所有人打开看到的是同一份题目列表，一道题被别人解开后，你看到的也是「已完成」。" },
+        { t: "ul", items: [
+          "首页、后台每 <b>30 秒</b> 自动同步一次；切回这个标签页时也会立刻拉一次。",
+          "答题页不会自动重绘，避免你正在看地图时被刷掉。",
+          "页面里内置的 key 只有读权限，新增、修改、删除必须管理员登录。",
+          "没联网时用浏览器本地缓存显示，联网后自动覆盖成云端最新版本。"
+        ]}
+      ]},
+      { id: "keys", title: "快捷键总表", blocks: [
+        { t: "table", head: ["按键", "作用", "生效范围"], rows: [
+          [LK("Enter"), "提交当前经纬度作为答案", "答题页输入框内"],
+          [LK("Esc"), "关闭登录窗口 / 关闭大图查看器", "全局"],
+          [LK("Esc"), "清空首页搜索关键词", "搜索框内"],
+          [LK("+") + " / " + LK("-"), "放大 / 缩小", "大图查看器打开时"],
+          [LK("0"), "回到原始比例", "大图查看器打开时"]
+        ]}
+      ]},
+      { id: "faq", title: "常见问题", blocks: [
+        { t: "dl", items: [
+          ["首页显示「本地缓存」是怎么回事？", "说明浏览器没连上云端数据库，此时看到的是上次的缓存，能看到题但登录、发布都会失败。先确认网络正常，再到后台点「网络自检」，把黑框内容记下来。"],
+          ["点登录一直转圈，最后提示邮箱或密码错误？", "密码没错的话，多半是这台设备到数据库的网络被挡住了（登录时真正在做的是访问服务器）。换 Wi-Fi / 移动网络再试一次可以快速区分；一直不通就需要后端换线路。"],
+          ["上传时提示「坐标是 0,0」或「GPS 段但坐标 0/0」？", "这是文件里 GPS 字段本身是空的，不是解析出错。改用「从手机文件夹选择原图」入口挑 <code>DCIM/Camera/</code> 里的原图；仍然为空就手动在地图上点出位置。"],
+          ["为什么上传后的图片比原图小很多？", "页面会自动压缩到长边 1400 像素、质量 0.82 再上传，用于省存储和加载时间。需要原图画质时不要走这个入口，直接在发布页填一个原图链接。"],
+          ["删了题目，图片还在桶里吗？", "不在了。删除题目会连带删掉对应的图片对象；编辑换图时旧图也会被清掉，桶里不会累积无引用的图片。"],
+          ["答错很多次会不会有惩罚？", "不会。次数只用于每 3 次给一个方向提示，判对只看最后一次落点是否在 300 米内。"],
+          ["为什么答对了别人看到也是已完成？", "完成状态写在云端数据库里，是全局共享的，不是只存在你自己的浏览器。"]
+        ]}
+      ]}
+    ]
+  },
+
+  en: {
+    title: "Guide · Mizong",
+    tag: "Guide",
+    back: "← Back to site",
+    tocLabel: "Contents",
+    lead: "Every button and every rule on the site, written down. One read-through is usually enough; use the outline on the left to jump to a specific feature.",
+    foot: "Mizong · Guide · Kept in step with the site. If something here no longer matches the screen, say so.",
+    secs: [
+      { id: "start", title: "What this is and how to play", blocks: [
+        { t: "p", h: "Mizong is a photo-location guessing game: each puzzle gives you one photo and you mark where on the map it was taken. A pin within <b>300 m</b> of the real spot counts as solved. Unlimited tries." },
+        { t: "p", h: "The top right corner switches between Chinese and English. Besides playing, an admin can publish, edit and delete puzzles after logging in." }
+      ]},
+      { id: "home", title: "Home", blocks: [
+        { t: "h4", h: "Filters and sorting" },
+        { t: "p", h: "Three filters: <b>Unsolved</b> / <b>Solved</b> / <b>All</b>, each showing its own count. The two buttons on the right sort by <b>Newest</b> and <b>Oldest</b>. Both choices are remembered for your next visit." },
+        { t: "h4", h: "Search" },
+        { t: "p", h: "The box below the filters narrows the cards live, matching title or remark. While searching, the status filter is ignored, so solved and unsolved puzzles are searched together. Press " + LK("Esc") + " or click the ✕ to clear." },
+        { t: "h4", h: "Stats and data status" },
+        { t: "p", h: "Four figures: total puzzles, solved count, hit radius (300 m), and data source. <b>Cloud sync</b> means the list came from the server just now; <b>Local cache</b> means the server was unreachable and the browser copy is showing, with the reason printed underneath." },
+        { t: "h4", h: "Cards" },
+        { t: "p", h: "Each card shows a thumbnail, title and remark. Unsolved cards carry a neutral badge, solved ones a green badge and a dimmed style. Click a card to open the puzzle." }
+      ]},
+      { id: "puzzle", title: "Puzzle page", blocks: [
+        { t: "p", h: "Photo on the left, map on the right, and a status line in between." },
+        { t: "h4", h: "Two ways to drop a pin" },
+        { t: "ul", items: [
+          "<b>Click the map</b> to drop a green pin; click elsewhere to move it.",
+          "<b>Type coordinates</b> into the two boxes under the map; fill both and the pin jumps there. Press " + LK("Enter") + " to submit without touching the button."
+        ]},
+        { t: "p", h: "The map’s top right switches between <b>Satellite</b> and <b>Roadmap</b>; the bottom right zooms." },
+        { t: "h4", h: "Submitting and scoring" },
+        { t: "p", h: "With the pin placed, press Check answer and the real distance is computed:" },
+        { t: "ul", items: [
+          "Within 300 m: solved. You get the exact error distance and how many tries it took.",
+          "Beyond 300 m: not right. Try again as often as you like; nothing is lost."
+        ]},
+        { t: "p", h: "Reset pin clears the marker so you can start over." },
+        { t: "h4", h: "Direction hint" },
+        { t: "note", h: "On every wrong guess whose count is a <b>multiple of 3</b> (3rd, 6th, 9th…), one extra line appears, e.g. “Hint: the answer is to the NE of your pin.” It names one of eight compass directions and <b>never reveals a distance</b>." }
+      ]},
+      { id: "viewer", title: "Full-screen viewer", blocks: [
+        { t: "p", h: "The photo on a puzzle page and the thumbnails on the home page are not full quality. Click a photo to open it full screen on black." },
+        { t: "table", head: ["Action", "Desktop", "Phone / tablet"], rows: [
+          ["Zoom in", "Scroll up, press + at the bottom, or " + LK("+"), "Pinch out, or press +"],
+          ["Zoom out", "Scroll down, press − at the bottom, or " + LK("-"), "Pinch in, or press −"],
+          ["Pan", "Drag while holding", "Drag with one finger"],
+          ["100% / 300%", "Double click", "Double tap"],
+          ["Back to 100%", "The arrow button at the bottom, or " + LK("0"), "The arrow button at the bottom"],
+          ["Close", "✕ at the top right, or " + LK("Esc"), "✕ at the top right"]
+        ]},
+        { t: "p", h: "Zoom runs from 1× to 8×, edges rubber-band back, and the current percentage is shown at the bottom right." }
+      ]},
+      { id: "done", title: "Solved puzzles", blocks: [
+        { t: "p", h: "A solved puzzle can still be opened, but it is read-only: the map centres on the answer, draws a green pin with the 300 m ring, and prints the exact coordinates. No input boxes, no submit button. Useful for seeing which direction you were off by." }
+      ]},
+      { id: "admin", title: "Admin panel", blocks: [
+        { t: "h4", h: "Logging in" },
+        { t: "p", h: "Press Log in at the top right and enter the admin email and password. The session is kept in this browser, so it survives a reload; Log out clears it. Without a session the Admin entry is hidden and the publish page is unreachable." },
+        { t: "h4", h: "Puzzle list" },
+        { t: "p", h: "Every puzzle is listed with thumbnail, title, coordinates and status, plus its action buttons:" },
+        { t: "ul", items: [
+          "<b>Edit</b>: change image, coordinates, title or remark; saves take effect immediately.",
+          "<b>Delete</b>: removes the puzzle and its image object in the cloud bucket, so nothing is left occupying storage.",
+          "<b>Mark unsolved</b> (solved puzzles only): clears the solved flag so everybody can play it again."
+        ]},
+        { t: "h4", h: "Publishing a puzzle" },
+        { t: "ol", steps: true, items: [
+          "Press New puzzle.",
+          "Pick the image: paste an image URL or upload a file from your computer.",
+          "Click the correct spot on the map, or type the coordinates.",
+          "Fill in a title (left empty it becomes “Puzzle #N”) and an optional remark.",
+          "Publish; the puzzle shows up on the home page at once."
+        ]},
+        { t: "h4", h: "Diagnostics" },
+        { t: "p", h: "Three buttons at the bottom of the panel help with connection problems: <b>Test connection</b> checks database read/write, <b>Network self-check</b> dumps network and API responses into a black box (the most useful thing to screenshot when something breaks), and <b>Pull now</b> forces a fresh list instead of waiting for the 30-second sync." }
+      ]},
+      { id: "upload", title: "Uploads and EXIF", blocks: [
+        { t: "h4", h: "Automatic compression" },
+        { t: "p", h: "After picking a file a line appears, e.g. <code>JPEG · original 4.79 MB · upload 359 KB</code>. The first part is the file as chosen, the second is what actually lands in storage: images are resized to 1400 px on the long edge at quality 0.82. A much smaller upload size is expected and does not mean the file was swapped." },
+        { t: "h4", h: "Automatic coordinates" },
+        { t: "p", h: "If the file carries GPS tags the coordinates are filled in for you to confirm. When they cannot be read, the page says the GPS block exists but the values are empty and prints the raw fractions, and you place the pin by hand." },
+        { t: "note warn", h: "<strong>Why a photo with a location still reads as empty:</strong> many apps hand the browser a transcoded copy (often WebP) instead of the original camera file, and transcoding drops the metadata. To be sure the coordinates come through, use the small “pick the original from a folder” entry under the upload box and choose <code>IMG_*.jpg</code> from <code>DCIM/Camera/</code>. Note that the place name shown in a gallery’s details panel may be inferred by the media library rather than stored in the file." },
+        { t: "h4", h: "Overwriting instead of duplicating" },
+        { t: "p", h: "Editing a puzzle with a new image writes it over the same object name, so no orphan copy piles up in the bucket, and the previous image is removed." }
+      ]},
+      { id: "data", title: "Data and syncing", blocks: [
+        { t: "p", h: "Puzzles live in a cloud database (Supabase) and images in a public storage bucket of the same project. Everyone sees the same list, and once a puzzle is solved it shows as solved for everyone." },
+        { t: "ul", items: [
+          "Home and admin sync every <b>30 seconds</b>; returning to the tab also triggers a fetch.",
+          "The puzzle page never re-renders on its own, so your map work is not wiped.",
+          "The key embedded in the page is read-only; creating, editing and deleting require an admin session.",
+          "Offline, the browser cache is shown; once online it is replaced by the cloud copy."
+        ]}
+      ]},
+      { id: "keys", title: "Keyboard shortcuts", blocks: [
+        { t: "table", head: ["Key", "Action", "Where"], rows: [
+          [LK("Enter"), "Submit the typed coordinates", "Coordinate boxes on a puzzle"],
+          [LK("Esc"), "Close the login dialog / close the viewer", "Anywhere"],
+          [LK("Esc"), "Clear the home search box", "Search box"],
+          [LK("+") + " / " + LK("-"), "Zoom in / out", "Viewer open"],
+          [LK("0"), "Back to 100%", "Viewer open"]
+        ]}
+      ]},
+      { id: "faq", title: "FAQ", blocks: [
+        { t: "dl", items: [
+          ["Home says “Local cache”. What happened?", "The browser could not reach the cloud database, so the previous copy is shown. You can browse, but logging in and publishing will fail. Check your network, then run Network self-check in the admin panel and keep the output."],
+          ["Login spins forever and then says wrong email or password.", "If the password is right, the device most likely cannot reach the database (logging in is really a server call). Switching between Wi-Fi and mobile data tells you quickly; if neither works the backend needs a different route."],
+          ["Upload says the coordinates are 0,0.", "The GPS field in the file is genuinely empty, not a parsing bug. Use the “pick the original from a folder” entry and choose a file from <code>DCIM/Camera/</code>; if it is still empty, place the pin manually."],
+          ["Why is the uploaded image much smaller than the original?", "It is resized to 1400 px at quality 0.82 to save storage and load time. For full quality, publish with an image URL instead of uploading."],
+          ["Is the image kept after deleting a puzzle?", "No. Deleting a puzzle also deletes its image object, and replacing an image removes the old one, so the bucket does not collect unreferenced files."],
+          ["Is there a penalty for many wrong guesses?", "No. The count only drives a direction hint every third miss; scoring looks solely at whether the last pin is within 300 m."],
+          ["Why does a puzzle I solved show as solved for others?", "The solved flag is stored in the cloud database and shared globally, not kept in your browser."]
+        ]}
+      ]}
+    ]
+  }
+};
+
+function esc(s) { return String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c])); }
+
+function blockHtml(b) {
+  if (b.t === "p") return "<p>" + b.h + "</p>";
+  if (b.t === "h4") return "<h4>" + b.h + "</h4>";
+  if (b.t === "note" || b.t === "note warn") return '<div class="note' + (b.t.indexOf("warn") > 0 ? " warn" : "") + '">' + b.h + "</div>";
+  if (b.t === "ul") return "<ul>" + b.items.map(i => "<li>" + i + "</li>").join("") + "</ul>";
+  if (b.t === "ol") return '<ol class="' + (b.steps ? "steps" : "") + '">' + b.items.map(i => "<li>" + i + "</li>").join("") + "</ol>";
+  if (b.t === "table") return "<table><thead><tr>" + b.head.map(h => "<th>" + h + "</th>").join("") + "</tr></thead><tbody>" +
+    b.rows.map(r => "<tr>" + r.map(c => "<td>" + c + "</td>").join("") + "</tr>").join("") + "</tbody></table>";
+  if (b.t === "dl") return '<dl class="faq">' + b.items.map(it => "<dt>" + it[0] + "</dt><dd>" + it[1] + "</dd>").join("") + "</dl>";
+  return "";
+}
+
+function render() {
+  const d = DOC[lang];
+  document.documentElement.lang = lang === "zh" ? "zh-CN" : "en";
+  document.title = d.title;
+  document.getElementById("docTag").textContent = d.tag;
+  document.getElementById("backLink").textContent = d.back;
+  document.getElementById("btnLang").textContent = lang === "zh" ? "EN" : "中文";
+  document.getElementById("foot").textContent = d.foot;
+  document.getElementById("toc").innerHTML = "<div>" + esc(d.tocLabel) + "</div>" +
+    d.secs.map((s, i) => '<a href="#' + s.id + '">' +
+      (lang === "zh" ? ["一", "二", "三", "四", "五", "六", "七", "八", "九", "十"][i] + "、" : (i + 1) + ". ") +
+      esc(s.title) + "</a>").join("");
+  document.getElementById("main").innerHTML =
+    '<p class="lead">' + d.lead + "</p>" +
+    d.secs.map((s, i) =>
+      '<section id="' + s.id + '"><h3 class="sec"><i>' + (i + 1) + "</i>" + esc(s.title) + "</h3>" +
+      s.blocks.map(blockHtml).join("") + "</section>").join("");
+}
+
+document.getElementById("btnLang").onclick = () => {
+  lang = lang === "zh" ? "en" : "zh";
+  localStorage.setItem(K, lang);
+  render();
+  window.scrollTo(0, 0);
+};
+
+render();
+</script>
 </body>
 </html>

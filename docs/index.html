@@ -132,8 +132,7 @@ const DOC = {
         { t: "p", h: "筛选条有三档：<b>未完成</b> / <b>已完成</b> / <b>全部</b>，每档后面跟着对应的题目数量。右侧两个按钮是排序：<b>最新</b>（按发布时间倒序）、<b>最早</b>（正序）。筛选和排序都会被记住，下次打开还是你上次选的。" },
         { t: "h4", h: "搜索" },
         { t: "p", h: "筛选条下面是搜索框，输入标题或备注里的关键词就会实时过滤卡片。搜索时不受筛选限制，会把未完成和已完成一起找出来；按 " + LK("Esc") + " 或点输入框右侧的 ✕ 清空。" },
-        { t: "h4", h: "统计与数据状态" },
-        { t: "p", h: "四格数字依次是：题目总数、已解开数、判定半径、数据来源。判定半径各题一致时显示一个数，不同时显示区间，例如「100 米 – 1000 米」。<b>云端同步</b> 说明列表从服务器取到了最新数据；<b>本地缓存</b> 说明没连上服务器，正在用上次存在浏览器里的副本，下面会跟一行具体原因。" },
+        { t: "p", h: "首页不放统计条，各档数量直接写在筛选按钮后面。只有在<b>没连上服务器</b>时，搜索框上方才会多出一行提示，说明现在用的是浏览器里的本地副本以及具体原因。" },
         { t: "h4", h: "卡片" },
         { t: "p", h: "每张卡片是题目缩略图 + 标题 + 备注。未完成的角标是「迷踪」，已完成的角标是绿色「已完成」并且整卡变暗。点卡片进题。" }
       ]},
@@ -250,8 +249,7 @@ const DOC = {
         { t: "p", h: "Three filters: <b>Unsolved</b> / <b>Solved</b> / <b>All</b>, each showing its own count. The two buttons on the right sort by <b>Newest</b> and <b>Oldest</b>. Both choices are remembered for your next visit." },
         { t: "h4", h: "Search" },
         { t: "p", h: "The box below the filters narrows the cards live, matching title or remark. While searching, the status filter is ignored, so solved and unsolved puzzles are searched together. Press " + LK("Esc") + " or click the ✕ to clear." },
-        { t: "h4", h: "Stats and data status" },
-        { t: "p", h: "Four figures: total puzzles, solved count, hit radius, and data source. The radius shows one number when every puzzle shares it, otherwise a range such as “100 m – 1000 m”. <b>Cloud sync</b> means the list came from the server just now; <b>Local cache</b> means the server was unreachable and the browser copy is showing, with the reason printed underneath." },
+        { t: "p", h: "There is no stats strip on the home page — counts sit right on the filter buttons. Only when the <b>server is unreachable</b> does a line appear above the search box, saying the browser copy is in use and why." },
         { t: "h4", h: "Cards" },
         { t: "p", h: "Each card shows a thumbnail, title and remark. Unsolved cards carry a neutral badge, solved ones a green badge and a dimmed style. Click a card to open the puzzle." }
       ]},

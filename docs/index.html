@@ -198,6 +198,9 @@ const DOC = {
         { t: "h4", h: "自动读经纬度" },
         { t: "p", h: "如果照片里带了 GPS 信息，上传后会直接填好经纬度，你只要核对一下。读不到时会提示「文件里有 GPS 段，但坐标没读出来」并给出原始分数值，这时需要你在地图上手动点位置。" },
         { t: "note warn", h: "<strong>为什么明明照片有位置却读不到：</strong>手机相册里选的图，很多 App 交给浏览器时已经不是原文件，而是转码后的副本（常见是 WebP），元数据在转码时被丢掉了。想保证读到坐标，用上传框下面的小字入口「从手机文件夹选择原图」，进 <code>DCIM/Camera/</code> 挑 <code>IMG_*.jpg</code> 原图上传。注意相册「详情」里显示的拍摄地点可能来自媒体库推断，不等于照片里真的写了 GPS。" },
+        { t: "h4", h: "安卓相册为什么一定读不到" },
+        { t: "p", h: "从 Android 10 开始，系统相册把图片交给网页时，会给一份<strong>抹掉位置</strong>的副本：GPS 段还在，但里面每个分数都变成 <code>0/0 0/0 0/0</code>。看到这个报错，不是你操作错，也不是解析器坏了——数据在交给网页之前就已经被系统删掉了，换哪个网站都一样。原生 App（比如手机里装的图寻 App）之所以能读，是因为它在系统里申请了「读取媒体位置」权限，网页没有这个权限。" },
+        { t: "p", h: "网页端能走通的三条路：一是点上传框下面的「用本页现拍一张」，当场拍的照片由相机直接交给网页，一般带着定位；二是点「从文件里挑原图」，在打开的界面里切到「文件 / 浏览」而不是相册网格，进 <code>DCIM/Camera/</code> 选 <code>IMG_*.jpg</code>，这条路拿到的是原始字节；三是干脆跳过定位，自己在地图上点位置。注意相册「详情」里显示的拍摄地点可能来自媒体库推断，不等于照片里真的写了 GPS。" },
         { t: "h4", h: "覆盖上传" },
         { t: "p", h: "编辑已有题目并换了图片时，新图会写成同一个对象名覆盖旧图，不会在桶里多留一份垃圾文件，旧图同时清掉。" }
       ]},
@@ -322,6 +325,9 @@ const DOC = {
         { t: "h4", h: "Automatic coordinates" },
         { t: "p", h: "If the file carries GPS tags the coordinates are filled in for you to confirm. When they cannot be read, the page says the GPS block exists but the values are empty and prints the raw fractions, and you place the pin by hand." },
         { t: "note warn", h: "<strong>Why a photo with a location still reads as empty:</strong> many apps hand the browser a transcoded copy (often WebP) instead of the original camera file, and transcoding drops the metadata. To be sure the coordinates come through, use the small “pick the original from a folder” entry under the upload box and choose <code>IMG_*.jpg</code> from <code>DCIM/Camera/</code>. Note that the place name shown in a gallery’s details panel may be inferred by the media library rather than stored in the file." },
+        { t: "h4", h: "Why the Android gallery always fails" },
+        { t: "p", h: "Since Android 10 the system gallery hands the web page a copy with the <strong>location wiped</strong>: the GPS block is still there, but every fraction reads <code>0/0 0/0 0/0</code>. That error is neither a mistake on your side nor a broken parser — the data is removed before the page ever sees the file, and any website gets the same redacted copy. A native app (such as the Tuxun app installed on the phone) can read it because it holds the system “read media location” permission; a web page cannot." },
+        { t: "p", h: "Three routes that do work from the web: tap “Take a photo with this page”, because a freshly captured file goes straight from the camera app to the page and usually keeps its location; tap “pick the original file” and switch the picker to Files / Browse rather than the photo grid, then choose <code>IMG_*.jpg</code> under <code>DCIM/Camera/</code> to get the raw bytes; or just skip the coordinates and click the spot on the map. Note that the place name in a gallery’s details panel may be inferred by the media library rather than stored in the file." },
         { t: "h4", h: "Overwriting instead of duplicating" },
         { t: "p", h: "Editing a puzzle with a new image writes it over the same object name, so no orphan copy piles up in the bucket, and the previous image is removed." }
       ]},

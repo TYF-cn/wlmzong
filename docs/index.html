@@ -219,7 +219,7 @@ const DOC = {
       { id: "keys", title: "快捷键总表", blocks: [
         { t: "table", head: ["按键", "作用", "生效范围"], rows: [
           [LK("Enter"), "提交当前经纬度作为答案", "答题页输入框内"],
-          [LK("Esc"), "关闭登录窗口 / 关闭大图查看器", "全局"],
+          [LK("Esc"), "关闭弹层（大图查看器）", "全局"],
           [LK("Esc"), "清空首页搜索关键词", "搜索框内"],
           [LK("+") + " / " + LK("-"), "放大 / 缩小", "大图查看器打开时"],
           [LK("0"), "回到原始比例", "大图查看器打开时"]
@@ -234,7 +234,7 @@ const DOC = {
         { t: "dl", adm: true, items: [
           ["首页显示「本地缓存」、后台连不上怎么办？", "先确认网络正常，再到后台点「网络自检」，把黑框里的内容记下来，里面能看出是断网、超时还是被拦截。"],
           ["点登录一直转圈，最后提示邮箱或密码错误？", "密码没错的话，多半是这台设备到数据库的网络被挡住了（登录时真正在做的是访问服务器）。换 Wi-Fi / 移动网络再试一次可以快速区分；一直不通就需要后端换线路。"],
-          ["上传时提示「坐标是 0,0」或「GPS 段但坐标 0/0」？", "这是文件里 GPS 字段本身是空的，不是解析出错。改用「从手机文件夹选择原图」入口挑 <code>DCIM/Camera/</code> 里的原图；仍然为空就手动在地图上点出位置。"],
+          ["上传时提示「坐标是 0,0」或「GPS 段但坐标 0/0」？", "这是文件里 GPS 字段被抹成了全零，不是解析出错：安卓 10 之后系统相册交给网页的就是这份脱敏副本。点提示里的「改选原图」走文件通道挑 <code>DCIM/Camera/</code> 里的原图，或者点「改成现拍」当场拍一张；都为空就手动在地图上点出位置。"],
           ["为什么上传后的图片比原图小很多？", "页面会自动压缩到长边 1400 像素、质量 0.82 再上传，用于省存储和加载时间。需要原图画质时不要走这个入口，直接在发布页填一个原图链接。"],
           ["删了题目，图片还在桶里吗？", "不在了。删除题目会连带删掉对应的图片对象；编辑换图时旧图也会被清掉，桶里不会累积无引用的图片。"]
         ]}
@@ -346,7 +346,7 @@ const DOC = {
       { id: "keys", title: "Keyboard shortcuts", blocks: [
         { t: "table", head: ["Key", "Action", "Where"], rows: [
           [LK("Enter"), "Submit the typed coordinates", "Coordinate boxes on a puzzle"],
-          [LK("Esc"), "Close the login dialog / close the viewer", "Anywhere"],
+          [LK("Esc"), "Close the overlay (image viewer)", "Anywhere"],
           [LK("Esc"), "Clear the home search box", "Search box"],
           [LK("+") + " / " + LK("-"), "Zoom in / out", "Viewer open"],
           [LK("0"), "Back to 100%", "Viewer open"]

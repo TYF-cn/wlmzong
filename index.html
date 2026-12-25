@@ -165,7 +165,7 @@ main{position:relative;z-index:1;max-width:1180px;margin:0 auto;padding:26px 20p
 .sort-btn{height:34px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:var(--panel2);color:var(--muted);font-size:12.5px;cursor:pointer;transition:.16s;display:grid;place-items:center;white-space:nowrap}
 .sort-btn:hover{color:var(--fg);border-color:rgba(255,255,255,.28)}
 .sort-btn.on{color:var(--fg);border-color:var(--acc);background:rgba(255,255,255,.07)}
-@media (max-width:560px){.filter-btn{padding:7px 10px;font-size:12px}.sort-btn{padding:0 9px}}
+@media (max-width:560px){.filter-bar{flex-wrap:wrap;row-gap:8px;gap:8px}.filter-tabs{gap:6px;flex:1 1 100%}.filter-btn{padding:7px 10px;font-size:12px;white-space:nowrap}.sort-tabs{margin-left:auto}.sort-btn{padding:0 10px}}
 .filter-btn{display:inline-flex;align-items:center;gap:7px;padding:8px 15px;border-radius:999px;border:1px solid var(--line);background:var(--panel2);color:var(--muted);font-size:13px;cursor:pointer;transition:.16s}
 .filter-btn:hover{color:var(--fg);border-color:rgba(255,255,255,.28)}
 .filter-btn.on{color:var(--fg);border-color:var(--acc);background:rgba(255,255,255,.07)}
@@ -256,7 +256,19 @@ img.zoomable{cursor:zoom-in}
   main{padding:18px 14px 60px}
   .topbar{padding:0 14px;gap:8px}
   .brand-name{display:none}
-  .nav a{padding:7px 9px;font-size:13.5px}
+  .nav a{padding:7px 9px;font-size:13.5px;white-space:nowrap}
+  .nav{flex-wrap:nowrap;min-width:0;overflow-x:auto;scrollbar-width:none}
+  .nav::-webkit-scrollbar{display:none}
+  .actions .btn,.actions .tag,.lang-btn{white-space:nowrap}
+}
+@media (max-width:520px){
+  .topbar{padding:0 10px;gap:6px;height:54px}
+  .nav{gap:2px;margin-left:0}
+  .nav a{padding:6px 8px;font-size:13px}
+  .actions{gap:6px}
+  .actions .tag.ok{display:none}
+  .actions .btn.sm{padding:6px 10px;font-size:12.5px}
+  .lang-btn{font-size:12.5px;padding:6px 9px}
 }
 </style>
 </head>
@@ -328,6 +340,7 @@ const I18N = {
     "lg.pass": "Password",
     "lg.go": "Log in",
     "lg.cancel": "Cancel",
+    "lg.expired": "Session expired. Please sign in again.",
     "lg.err": "Wrong email or password",
     "lg.net": "Can\'t reach the server. Check the network and try again.",
     "lg.timeout": "The server did not answer in time. Try again.",
@@ -382,6 +395,7 @@ const I18N = {
     "home.searchPh": "Search by title or remark",
     "home.docLink": "How to use this site →",
     "home.noMatch": "Nothing matches “{q}”.",
+    "home.noMatchTab": "Nothing matches “{q}” in this tab. Switch to All to search every puzzle.",
     "adm.reset": "Mark unsolved",
     "pz.img": "Image failed to load",
     "pz.zoom": "Tap to zoom",
@@ -398,10 +412,13 @@ const I18N = {
     "adm.delete": "Delete",
     "adm.none": "No puzzles yet",
     "adm.delConfirm": "Delete this puzzle?",
+    "adm.imgLeft": "Puzzle removed, but deleting the image from storage failed. Remove it from the bucket to save quota.",
     "adm.deleted": "Deleted",
     "adm.delLocal": "Deleted here, cloud sync failed",
     "adm.imported": "{n} puzzles imported",
     "adm.importFail": "Import failed: that file is not a puzzle list",
+    "adm.importing": "Uploading {n} puzzles to the cloud…",
+    "adm.importedSome": "{n} uploaded, {fail} failed and stay local only",
     "st.title": "Storage & sync",
     "st.now": "Now: ",
     "st.connected": "Connected to Supabase",
@@ -445,7 +462,7 @@ const I18N = {
     "new.uploading": "Uploading image…",
     "new.uploadFail": "Image upload failed: {msg}",
     "new.needFile": "Pick an image file first",
-    "new.info": "3. Details (optional)",
+    "new.info": "2. Details (optional)",
     "new.titleLabel": "Title",
     "new.titleHint": "leave empty for Puzzle #N",
     "new.titlePh": "e.g. The breakfast stall in the old alley",
@@ -458,7 +475,7 @@ const I18N = {
     "new.radiusTip": "Any guess within {r} of the real spot counts as solved.",
     "new.radiusBad": "Radius must be between 10 and 50000 metres",
     "new.radiusNoCol": "The database has no radius column yet, saved at 300 m",
-    "new.loc": "2. Real location",
+    "new.loc": "3. Real location",
     "new.pick": "Click the map — the red dot is the answer",
     "new.picked": "Picked: {lat}, {lng}",
     "new.me": "Locate me",
@@ -496,6 +513,7 @@ const I18N = {
     "lg.go": "登录",
     "lg.cancel": "取消",
     "lg.err": "邮箱或密码错误",
+    "lg.expired": "登录已过期，请重新登录。",
     "lg.net": "连不上服务器，检查一下网络再试",
     "lg.timeout": "服务器一直没响应，超时了，再试一次",
     "lg.srv": "服务器返回：{msg}",
@@ -549,6 +567,7 @@ const I18N = {
     "home.searchPh": "按标题或备注搜索",
     "home.docLink": "使用说明 · 全部功能怎么用 →",
     "home.noMatch": "没有匹配「{q}」的题目。",
+    "home.noMatchTab": "当前筛选里没有匹配「{q}」的题目，切到「全部」能搜整站。",
     "adm.reset": "标记未解开",
     "pz.img": "图片加载失败",
     "pz.zoom": "点击放大",
@@ -567,8 +586,11 @@ const I18N = {
     "adm.delConfirm": "删掉这道迷踪？",
     "adm.deleted": "已删除",
     "adm.delLocal": "已在本机删除，云端同步失败",
+    "adm.imgLeft": "题目已删除，但桶里的图片没删掉，记得去 Storage 手动清理，不然占额度。",
     "adm.imported": "已导入 {n} 道题",
     "adm.importFail": "导入失败：文件不是有效的题目 JSON",
+    "adm.importing": "正在把 {n} 道题传到云端…",
+    "adm.importedSome": "{n} 道题已上传，{fail} 道失败（只存在本机）",
     "st.title": "存储与同步",
     "st.now": "现在：",
     "st.connected": "已连接 Supabase",
@@ -612,7 +634,7 @@ const I18N = {
     "new.uploading": "正在上传图片…",
     "new.uploadFail": "图片上传失败：{msg}",
     "new.needFile": "先选一张图片",
-    "new.info": "3. 信息（可选）",
+    "new.info": "2. 信息（可选）",
     "new.titleLabel": "标题",
     "new.titleHint": "不填就用「第 N 道迷踪」",
     "new.titlePh": "例如 老巷子里的早餐摊",
@@ -625,7 +647,7 @@ const I18N = {
     "new.radiusTip": "误差在 {r} 以内就算答对。",
     "new.radiusBad": "判定范围要在 10–50000 米之间",
     "new.radiusNoCol": "数据库还没有 radius 列，判定范围先跟着备注一起存",
-    "new.loc": "2. 正确位置",
+    "new.loc": "3. 正确位置",
     "new.pick": "在地图上点一下，红点就是正确答案",
     "new.picked": "已选：{lat}, {lng}",
     "new.me": "定位到我",
@@ -849,6 +871,11 @@ function dist(a, b) {
   const dp = toRad(b[0] - a[0]), dl = toRad(b[1] - a[1]);
   const h = Math.sin(dp / 2) ** 2 + Math.cos(p1) * Math.cos(p2) * Math.sin(dl / 2) ** 2;
   return 2 * R * Math.asin(Math.min(1, Math.sqrt(h)));
+}
+function fmtR(r) {
+  const v = +r;
+  if (v >= 1000) return t("time.km", { n: (v % 1000 === 0 ? v / 1000 : (v / 1000).toFixed(1)) });
+  return t("time.m", { n: Math.round(v) });
 }
 function fmtDist(m) {
   if (m < 1000) return t("time.m", { n: Math.round(m) });
@@ -1153,8 +1180,9 @@ function loadCss(href) {
 async function loadLeaflet() {
   if (window.L) return true;
   const pairs = [
-    ["https://fastly.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css", "https://fastly.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"],
-    ["https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css", "https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"]
+    ["https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css", "https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"],
+    ["https://unpkg.com/leaflet@1.9.4/dist/leaflet.css", "https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"],
+    ["https://fastly.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css", "https://fastly.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"]
   ];
   for (const [css, js] of pairs) {
     try {
@@ -1323,7 +1351,11 @@ async function sbFetch(path, opts) {
   if (s && s.access_token) h.Authorization = "Bearer " + s.access_token;
   o.headers = h;
   const r = await fetch(SB.url + path, o);
-  if (r.status === 401 && sbSession()) { sbSignOut(); }
+  if (r.status === 401 && sbSession()) {
+    sbSignOut();
+    toast(t("lg.expired"));
+    setTimeout(() => { try { render(true); } catch (e) {} }, 0);
+  }
   return r;
 }
 const RMARK = /\[\[r:(\d+)\]\]\s*$/;
@@ -1425,7 +1457,11 @@ async function deletePuzzle(id, img) {
   const r = await sbFetch("/rest/v1/puzzles?id=eq." + encodeURIComponent(id), { method: "DELETE" });
   if (!r.ok) throw await sbErr(r);
   state.remoteOk = true;
-  await deleteStorageObject(img);
+  let imgOk = true;
+  if (sbObjectPath(img)) {
+    try { imgOk = await deleteStorageObject(img); } catch (e) { imgOk = false; }
+  }
+  return imgOk;
 }
 
 async function patchSolved(id, solved) {
@@ -1448,7 +1484,10 @@ async function removePuzzle(id) {
   writeJSON(KEY.solved, state.solved);
   await saveLocal();
   if (!sbReady()) return;
-  try { await deletePuzzle(id, target && target.img); } catch (e) { state.puzzles = before; await saveLocal(); throw e; }
+  try {
+    const imgOk = await deletePuzzle(id, target && target.img);
+    return imgOk;
+  } catch (e) { state.puzzles = before; await saveLocal(); throw e; }
 }
 
 async function markSolved(id) {
@@ -1594,9 +1633,9 @@ function viewHome(app) {
     const box = $("#gridBox");
     if (!box) return;
     const q = (state.q || "").trim().toLowerCase();
-    const list = state.puzzles
-      .filter(p => q ? true : (state.filter === "all" ? true : state.filter === "done" ? p.solved : !p.solved))
-      .filter(p => !q || (puzzleTitle(p) + " " + (p.note || "")).toLowerCase().indexOf(q) >= 0)
+    const inTab = p => state.filter === "all" ? true : state.filter === "done" ? p.solved : !p.solved;
+    const hitQ = p => !q || (puzzleTitle(p) + " " + (p.note || "")).toLowerCase().indexOf(q) >= 0;
+    const list = state.puzzles.filter(p => inTab(p) && hitQ(p))
       .slice()
       .sort((a, b) => state.sort === "old" ? (a.created || 0) - (b.created || 0) : (b.created || 0) - (a.created || 0));
     if (!state.puzzles.length) {
@@ -1605,7 +1644,10 @@ function viewHome(app) {
       return;
     }
     if (!list.length) {
-      box.innerHTML = '<div class="empty">' + esc(q ? t("home.noMatch", { q: state.q }) : (state.filter === "done" ? t("home.noneDone") : t("home.noneOpen"))) + '</div>';
+      const elsewhere = q && state.puzzles.some(p => hitQ(p));
+      box.innerHTML = '<div class="empty">' + esc(q
+        ? (elsewhere ? t("home.noMatchTab", { q: state.q }) : t("home.noMatch", { q: state.q }))
+        : (state.filter === "done" ? t("home.noneDone") : t("home.noneOpen"))) + '</div>';
       return;
     }
     box.innerHTML = '<div class="grid">' + list.map(cardOf).join("") + '</div>';
@@ -1687,13 +1729,13 @@ function viewPuzzle(app, id) {
       '</div>' +
       '<div class="pz-right">' +
         '<div class="map-tools"><span class="hint">' + esc(solved ? t("pz.answerHint") : t("pz.hint")) + '</span>' +
-        '<span class="tag ok" id="rangeTag">' + esc(t("pz.range", { r: t("time.m", { n: R }) })) + '</span>' +
+        '<span class="tag ok" id="rangeTag">' + esc(t("pz.range", { r: fmtR(R) })) + '</span>' +
         '<button class="btn ghost sm" id="btnLayer">' + esc(t("pz.sat")) + '</button></div>' +
         '<div class="map" id="map"></div>' +
         (solved
           ? '<div class="result ok" id="answerBox">' + esc(t("pz.answered")) +
             '<b>' + p.lat.toFixed(6) + ', ' + p.lng.toFixed(6) + '</b>' +
-            '<div class="tip" style="margin:6px 0 0">' + esc(t("pz.range", { r: t("time.m", { n: R }) })) + '</div></div>'
+            '<div class="tip" style="margin:6px 0 0">' + esc(t("pz.range", { r: fmtR(R) })) + '</div></div>'
           : '<div class="two" style="margin-top:12px">' +
             '<div class="field" style="margin:0"><label>lat</label>' +
             '<input type="number" id="gLat" step="0.000001" placeholder="30.659462"></div>' +
@@ -1717,7 +1759,7 @@ function viewPuzzle(app, id) {
   hint.textContent = t("pz.zoom");
   shot.parentNode.appendChild(hint);
 
-  let guess = null, tries = 0, locked = solved;
+  let guess = null, tries = 0, locked = solved, mapRef = null;
 
   const bindLayer = map => {
     const btn = $("#btnLayer");
@@ -1730,38 +1772,31 @@ function viewPuzzle(app, id) {
     };
   };
 
-  createMap($("#map"), { center: solved ? [p.lat, p.lng] : [34.5, 108.9], zoom: solved ? 12 : (window.innerWidth < 640 ? 3 : 4) }).then(map => {
-    if (!map) return;
-    state.map = map;
-    bindLayer(map);
-    if (solved) {
-      map.marker("answer", p.lat, p.lng, "#3ddc97");
-      map.circle("r", p.lat, p.lng, R, "#3ddc97");
-      map.resize();
-      return;
+  const placeGuess = (lat, lng, pan) => {
+    if (locked) return;
+    guess = [lat, lng];
+    $("#gLat").value = lat.toFixed(6);
+    $("#gLng").value = lng.toFixed(6);
+    if (mapRef) {
+      mapRef.marker("guess", lat, lng, "#ffd166");
+      if (pan) mapRef.panTo(lat, lng, 12);
     }
-    const placeGuess = (lat, lng, pan) => {
-      if (locked) return;
-      guess = [lat, lng];
-      $("#gLat").value = lat.toFixed(6);
-      $("#gLng").value = lng.toFixed(6);
-      map.marker("guess", lat, lng, "#ffd166");
-      $("#btnCheck").disabled = false;
-      const res = $("#result");
-      res.className = "result";
-      res.textContent = t("pz.picked");
-      if (pan) map.panTo(lat, lng, 12);
-    };
-    map.onPick((lat, lng) => placeGuess(lat, lng, false));
-    const readGuess = () => {
-      if (locked) return;
-      const la = parseFloat($("#gLat").value), ln = parseFloat($("#gLng").value);
-      if (!isFinite(la) || !isFinite(ln)) return;
-      if (Math.abs(la) > 90 || Math.abs(ln) > 180) return toast(t("pz.coordBad"));
-      placeGuess(la, ln, true);
-    };
-    const gl = $("#gLat"), gn = $("#gLng"), gc = $("#btnCheck");
-    if (!gl || !gn || !gc) { try { map.destroy(); } catch (e) {} return; }
+    const gc = $("#btnCheck");
+    if (gc) gc.disabled = false;
+    const res = $("#result");
+    if (res) { res.className = "result"; res.textContent = t("pz.picked"); }
+  };
+  const readGuess = () => {
+    if (locked) return;
+    const gl = $("#gLat"), gn = $("#gLng");
+    if (!gl || !gn) return;
+    const la = parseFloat(gl.value), ln = parseFloat(gn.value);
+    if (!isFinite(la) || !isFinite(ln)) return;
+    if (Math.abs(la) > 90 || Math.abs(ln) > 180) return toast(t("pz.coordBad"));
+    placeGuess(la, ln, true);
+  };
+  const gl = $("#gLat"), gn = $("#gLng"), gc = $("#btnCheck");
+  if (!solved && gl && gn && gc) {
     gl.onchange = readGuess;
     gn.onchange = readGuess;
     [gl, gn].forEach(el => {
@@ -1771,22 +1806,24 @@ function viewPuzzle(app, id) {
         if (!gc.disabled) gc.click();
       };
     });
-    $("#btnCheck").onclick = async () => {
+    gc.onclick = async () => {
       if (!guess || locked) return;
       tries++;
       const d = dist(guess, [p.lat, p.lng]);
       const res = $("#result");
       if (d <= R) {
         locked = true;
-        map.marker("answer", p.lat, p.lng, "#3ddc97");
-        map.circle("r", p.lat, p.lng, R, "#3ddc97");
-        map.line("l", guess, [p.lat, p.lng], "#3ddc97");
-        map.fit([guess, [p.lat, p.lng]]);
+        if (mapRef) {
+          mapRef.marker("answer", p.lat, p.lng, "#3ddc97");
+          mapRef.circle("r", p.lat, p.lng, R, "#3ddc97");
+          mapRef.line("l", guess, [p.lat, p.lng], "#3ddc97");
+          mapRef.fit([guess, [p.lat, p.lng]]);
+        }
         res.className = "result ok";
         res.textContent = t("pz.correct", { d: fmtDist(d), t: tryText(tries) });
-        $("#btnCheck").disabled = true;
-        $("#btnReset").disabled = true;
-        $("#btnLayer").disabled = true;
+        gc.disabled = true;
+        const rb = $("#btnReset"); if (rb) rb.disabled = true;
+        const lb = $("#btnLayer"); if (lb) lb.disabled = true;
         const prev = state.solved[p.id];
         if (!prev || tries < (prev.best || 999)) {
           state.solved[p.id] = { best: tries, at: Date.now() };
@@ -1803,17 +1840,33 @@ function viewPuzzle(app, id) {
         }
       }
     };
-    $("#btnReset").onclick = () => {
+    const rst = $("#btnReset");
+    if (rst) rst.onclick = () => {
       if (locked) return;
       guess = null;
-      map.remove("guess");
-      $("#gLat").value = "";
-      $("#gLng").value = "";
-      $("#btnCheck").disabled = true;
+      if (mapRef) mapRef.remove("guess");
+      gl.value = "";
+      gn.value = "";
+      gc.disabled = true;
       const res = $("#result");
       res.className = "result";
       res.textContent = "";
     };
+  }
+
+  createMap($("#map"), { center: solved ? [p.lat, p.lng] : [34.5, 108.9], zoom: solved ? 12 : (window.innerWidth < 640 ? 3 : 4) }).then(map => {
+    if (!map) return;
+    state.map = map;
+    mapRef = map;
+    bindLayer(map);
+    if (solved) {
+      map.marker("answer", p.lat, p.lng, "#3ddc97");
+      map.circle("r", p.lat, p.lng, R, "#3ddc97");
+      map.resize();
+      return;
+    }
+    map.onPick((lat, lng) => placeGuess(lat, lng, false));
+    if (guess) map.marker("guess", guess[0], guess[1], "#ffd166");
     map.resize();
   });
 }
@@ -1824,7 +1877,7 @@ function viewAdmin(app) {
     '<div class="admin-item">' +
       '<img src="' + esc(p.img) + '" alt="" referrerpolicy="no-referrer" onerror="this.classList.add(\'img-broken\');this.removeAttribute(\'src\')">' +
       '<div class="txt"><div class="t">' + esc(puzzleTitle(p)) + '</div>' +
-      '<div class="m">' + p.lat.toFixed(6) + ", " + p.lng.toFixed(6) + ' · ' + esc(t("pz.range", { r: t("time.m", { n: radiusOf(p) }) })) + '</div></div>' +
+      '<div class="m">' + p.lat.toFixed(6) + ", " + p.lng.toFixed(6) + ' · ' + esc(t("pz.range", { r: fmtR(radiusOf(p)) })) + '</div></div>' +
       '<div class="acts">' +
       (p.solved ? '<span class="tag ok">' + esc(t("badge.done")) + '</span>' : '') +
       (p.solved ? '<button class="btn ghost sm" data-undo="' + esc(p.id) + '">' + esc(t("adm.reset")) + '</button>' : '') +
@@ -1868,8 +1921,8 @@ function viewAdmin(app) {
     const id = b.dataset.del;
     if (!confirm(t("adm.delConfirm"))) return;
     try {
-      await removePuzzle(id);
-      toast(t("adm.deleted"));
+      const imgOk = await removePuzzle(id);
+      toast(imgOk === false ? t("adm.imgLeft") : t("adm.deleted"));
     } catch (e) {
       toast(t("adm.delLocal"));
     }
@@ -1887,15 +1940,46 @@ function viewAdmin(app) {
   $("#btnImport").onclick = () => $("#fileImport").click();
   $("#fileImport").onchange = async e => {
     const f = e.target.files[0];
+    if (e.target) e.target.value = "";
     if (!f) return;
-    try {
-      const arr = JSON.parse(await f.text());
-      if (!Array.isArray(arr)) throw new Error("bad");
-      state.puzzles = mergeLists(arr, state.puzzles);
-      saveLocal();
-      toast(t("adm.imported", { n: arr.length }));
-      render(true);
-    } catch (err) { toast(t("adm.importFail")); }
+    let arr = null;
+    try { arr = JSON.parse(await f.text()); } catch (err) { return toast(t("adm.importFail")); }
+    if (!Array.isArray(arr)) return toast(t("adm.importFail"));
+    const norm = r => {
+      if (!r || !r.img || !isFinite(+r.lat) || !isFinite(+r.lng)) return null;
+      const sn = splitNote(r.note);
+      return {
+        id: String(r.id || uid()),
+        img: String(r.img),
+        lat: +r.lat,
+        lng: +r.lng,
+        title: String(r.title || ""),
+        note: sn.note,
+        created: +r.created || Date.now(),
+        radius: sn.radius ? radiusOf({ radius: sn.radius }) : radiusOf(r),
+        solved: !!r.solved,
+        solvedAt: r.solvedAt ? +r.solvedAt : null
+      };
+    };
+    const incoming = arr.map(norm).filter(Boolean);
+    if (!incoming.length) return toast(t("adm.importFail"));
+    const before = new Set(state.puzzles.map(p => p.id));
+    const fresh = incoming.filter(p => !before.has(p.id));
+    state.puzzles = mergeLists(incoming, state.puzzles);
+    await saveLocal();
+    render(true);
+    if (!fresh.length) return toast(t("adm.imported", { n: 0 }));
+    if (!sbReady()) return toast(t("adm.imported", { n: fresh.length }));
+    toast(t("adm.importing", { n: fresh.length }));
+    let fail = 0;
+    for (const p of fresh) {
+      try { await addPuzzle(p); } catch (err) { fail++; }
+      if (p.solved) { try { await patchSolved(p.id, true); } catch (err) {} }
+    }
+    if (fail) { toast(t("adm.importedSome", { n: fresh.length - fail, fail: fail })); render(true); return; }
+    toast(t("adm.imported", { n: fresh.length }));
+    await syncRemote();
+    render(true);
   };
 
   $("#btnSbTest").onclick = async () => {
@@ -1990,7 +2074,7 @@ function viewNew(app, editId) {
             '<span class="opt">' + esc(t("new.radiusHint")) + '</span></label>' +
             '<div class="radios" id="radChips">' +
             [100, 300, 500, 1000].map(n => '<button type="button" class="rad" data-r="' + n + '">' +
-              esc(t("time.m", { n: n })) + '</button>').join("") +
+              esc(fmtR(n)) + '</button>').join("") +
             '<input type="number" class="rad-input" id="radCustom" min="10" max="50000" step="10" placeholder="' + esc(t("new.radiusCustom")) + '">' +
             '</div>' +
             '<p class="tip" id="radTip"></p>' +
@@ -2137,7 +2221,7 @@ function viewNew(app, editId) {
     const ci = $("#radCustom");
     if (ci && !keepCustom) ci.value = [100, 300, 500, 1000].indexOf(radius) >= 0 ? "" : String(radius);
     const tip = $("#radTip");
-    if (tip) tip.textContent = t("new.radiusTip", { r: t("time.m", { n: radius }) });
+    if (tip) tip.textContent = t("new.radiusTip", { r: fmtR(radius) });
     if (mapRef && point) mapRef.circle("pickr", point[0], point[1], radius, "#ff5b5b");
   };
   $$("#radChips .rad").forEach(b => b.onclick = () => { radius = +b.dataset.r; syncRadius(); });
@@ -2170,21 +2254,20 @@ function viewNew(app, editId) {
     $("#pickHint").textContent = t("new.picked", { lat: lat.toFixed(5), lng: lng.toFixed(5) });
   };
 
+  const readInputs = () => {
+    const la = parseFloat($("#latIn").value), ln = parseFloat($("#lngIn").value);
+    if (isFinite(la) && isFinite(ln) && Math.abs(la) <= 90 && Math.abs(ln) <= 180) setPoint(la, ln, true);
+  };
+  $("#latIn").onchange = readInputs;
+  $("#lngIn").onchange = readInputs;
+
   createMap($("#map"), { center: [30.66, 104.07], zoom: window.innerWidth < 640 ? 8 : 10 }).then(map => {
     if (!map) return;
     state.map = map;
     mapRef = map;
     if (point) setPoint(point[0], point[1], true);
-    else if (ed) setPoint(ed.lat, ed.lng, true);
     syncRadius();
     map.onPick((lat, lng) => setPoint(lat, lng, false));
-
-    const readInputs = () => {
-      const la = parseFloat($("#latIn").value), ln = parseFloat($("#lngIn").value);
-      if (isFinite(la) && isFinite(ln) && Math.abs(la) <= 90 && Math.abs(ln) <= 180) setPoint(la, ln, true);
-    };
-    $("#latIn").onchange = readInputs;
-    $("#lngIn").onchange = readInputs;
 
     $("#btnLayer").onclick = e => {
       const sat = e.target.dataset.sat === "1";

@@ -124,7 +124,7 @@ const DOC = {
     foot: "Mizong · 操作文档 · 文档随功能更新，发现和实际界面对不上可以直接反馈。",
     secs: [
       { id: "start", title: "这是什么，怎么玩", blocks: [
-        { t: "p", h: "「Mizong」是一个看图猜地点的站点：每道题给你一张照片，你要在地图上标出这张照片拍在哪儿。落点离真实位置 <b>300 米以内</b> 就算答对，一次不中就继续试，次数不限。" },
+        { t: "p", h: "「Mizong」是一个看图猜地点的站点：每道题给你一张照片，你要在地图上标出这张照片拍在哪儿。落点离真实位置在<b>本题的判定范围</b>内就算答对，一次不中就继续试，次数不限。判定范围默认 300 米，管理员可以按题设成 100 / 300 / 500 / 1000 米，也能自己填。" },
         { t: "p", h: "页面右上角可以切换中文 / English；除了看题答题，管理员登录后还能发布新题、改题、删题。" }
       ]},
       { id: "home", title: "首页", blocks: [
@@ -133,7 +133,7 @@ const DOC = {
         { t: "h4", h: "搜索" },
         { t: "p", h: "筛选条下面是搜索框，输入标题或备注里的关键词就会实时过滤卡片。搜索时不受筛选限制，会把未完成和已完成一起找出来；按 " + LK("Esc") + " 或点输入框右侧的 ✕ 清空。" },
         { t: "h4", h: "统计与数据状态" },
-        { t: "p", h: "四格数字依次是：题目总数、已解开数、判定半径（300 米）、数据来源。<b>云端同步</b> 说明列表从服务器取到了最新数据；<b>本地缓存</b> 说明没连上服务器，正在用上次存在浏览器里的副本，下面会跟一行具体原因。" },
+        { t: "p", h: "四格数字依次是：题目总数、已解开数、判定半径、数据来源。判定半径各题一致时显示一个数，不同时显示区间，例如「100 米 – 1000 米」。<b>云端同步</b> 说明列表从服务器取到了最新数据；<b>本地缓存</b> 说明没连上服务器，正在用上次存在浏览器里的副本，下面会跟一行具体原因。" },
         { t: "h4", h: "卡片" },
         { t: "p", h: "每张卡片是题目缩略图 + 标题 + 备注。未完成的角标是「迷踪」，已完成的角标是绿色「已完成」并且整卡变暗。点卡片进题。" }
       ]},
@@ -148,8 +148,8 @@ const DOC = {
         { t: "h4", h: "提交与判定" },
         { t: "p", h: "指针放好后按「提交答案」，系统算出你与真实位置的实际距离：" },
         { t: "ul", items: [
-          "300 米以内：判对，这道题被标成已完成，并告诉你的误差距离和用了几次。",
-          "超过 300 米：判错，可以继续试，不会扣任何东西。"
+          "落在判定范围内：判对，这道题被标成已完成，并告诉你的误差距离和用了几次。",
+          "超出判定范围：判错，可以继续试，不会扣任何东西。"
         ]},
         { t: "p", h: "「清空指针」会把地图上的落点去掉，重新开始。" },
         { t: "h4", h: "方向提示" },
@@ -168,7 +168,7 @@ const DOC = {
         { t: "p", h: "缩放范围 1–8 倍；缩到边缘会回弹，右下角实时显示当前百分比。" }
       ]},
       { id: "done", title: "已完成的题", blocks: [
-        { t: "p", h: "解开的题随时可以点开回看，但已经不能再作答：地图直接定位到答案位置，画一个绿点加 300 米判定圈，下方标出准确经纬度，没有输入框也没有提交按钮。可以借此复盘自己当初差在哪个方向。" }
+        { t: "p", h: "解开的题随时可以点开回看，但已经不能再作答：地图直接定位到答案位置，画一个绿点加该题判定圈的圆，下方标出准确经纬度和判定范围，没有输入框也没有提交按钮。可以借此复盘自己当初差在哪个方向。" }
       ]},
       { id: "admin", title: "管理员后台", blocks: [
         { t: "h4", h: "登录" },
@@ -185,6 +185,7 @@ const DOC = {
           "点「＋ 新增迷踪」进入发布页。",
           "选图：可以<b>填图片链接</b>，也可以<b>从电脑上传</b>本地图片。",
           "在地图上点出正确位置，或直接输入经纬度。",
+          "设判定范围：点 100 / 300 / 500 / 1000 米预设，或在输入框自己填（10–50000 米），地图上的红圈会跟着变。",
           "填标题（不填会自动叫「第 N 道迷踪」）和备注（可选）。",
           "点发布，题目立刻出现在首页。"
         ]},
@@ -225,7 +226,7 @@ const DOC = {
           ["上传时提示「坐标是 0,0」或「GPS 段但坐标 0/0」？", "这是文件里 GPS 字段本身是空的，不是解析出错。改用「从手机文件夹选择原图」入口挑 <code>DCIM/Camera/</code> 里的原图；仍然为空就手动在地图上点出位置。"],
           ["为什么上传后的图片比原图小很多？", "页面会自动压缩到长边 1400 像素、质量 0.82 再上传，用于省存储和加载时间。需要原图画质时不要走这个入口，直接在发布页填一个原图链接。"],
           ["删了题目，图片还在桶里吗？", "不在了。删除题目会连带删掉对应的图片对象；编辑换图时旧图也会被清掉，桶里不会累积无引用的图片。"],
-          ["答错很多次会不会有惩罚？", "不会。次数只用于每 3 次给一个方向提示，判对只看最后一次落点是否在 300 米内。"],
+          ["答错很多次会不会有惩罚？", "不会。次数只用于每 3 次给一个方向提示，判对只看最后一次落点是否在该题的判定范围内。"],
           ["为什么答对了别人看到也是已完成？", "完成状态写在云端数据库里，是全局共享的，不是只存在你自己的浏览器。"]
         ]}
       ]}
@@ -241,7 +242,7 @@ const DOC = {
     foot: "Mizong · Guide · Kept in step with the site. If something here no longer matches the screen, say so.",
     secs: [
       { id: "start", title: "What this is and how to play", blocks: [
-        { t: "p", h: "Mizong is a photo-location guessing game: each puzzle gives you one photo and you mark where on the map it was taken. A pin within <b>300 m</b> of the real spot counts as solved. Unlimited tries." },
+        { t: "p", h: "Mizong is a photo-location guessing game: each puzzle gives you one photo and you mark where on the map it was taken. A pin within the puzzle's <b>hit radius</b> counts as solved. Unlimited tries; the radius is 300 m by default and the admin can set 100 / 300 / 500 / 1000 m or any custom value per puzzle." },
         { t: "p", h: "The top right corner switches between Chinese and English. Besides playing, an admin can publish, edit and delete puzzles after logging in." }
       ]},
       { id: "home", title: "Home", blocks: [
@@ -250,7 +251,7 @@ const DOC = {
         { t: "h4", h: "Search" },
         { t: "p", h: "The box below the filters narrows the cards live, matching title or remark. While searching, the status filter is ignored, so solved and unsolved puzzles are searched together. Press " + LK("Esc") + " or click the ✕ to clear." },
         { t: "h4", h: "Stats and data status" },
-        { t: "p", h: "Four figures: total puzzles, solved count, hit radius (300 m), and data source. <b>Cloud sync</b> means the list came from the server just now; <b>Local cache</b> means the server was unreachable and the browser copy is showing, with the reason printed underneath." },
+        { t: "p", h: "Four figures: total puzzles, solved count, hit radius, and data source. The radius shows one number when every puzzle shares it, otherwise a range such as “100 m – 1000 m”. <b>Cloud sync</b> means the list came from the server just now; <b>Local cache</b> means the server was unreachable and the browser copy is showing, with the reason printed underneath." },
         { t: "h4", h: "Cards" },
         { t: "p", h: "Each card shows a thumbnail, title and remark. Unsolved cards carry a neutral badge, solved ones a green badge and a dimmed style. Click a card to open the puzzle." }
       ]},
@@ -265,8 +266,8 @@ const DOC = {
         { t: "h4", h: "Submitting and scoring" },
         { t: "p", h: "With the pin placed, press Check answer and the real distance is computed:" },
         { t: "ul", items: [
-          "Within 300 m: solved. You get the exact error distance and how many tries it took.",
-          "Beyond 300 m: not right. Try again as often as you like; nothing is lost."
+          "Inside the radius: solved. You get the exact error distance and how many tries it took.",
+          "Outside the radius: not right. Try again as often as you like; nothing is lost."
         ]},
         { t: "p", h: "Reset pin clears the marker so you can start over." },
         { t: "h4", h: "Direction hint" },
@@ -285,7 +286,7 @@ const DOC = {
         { t: "p", h: "Zoom runs from 1× to 8×, edges rubber-band back, and the current percentage is shown at the bottom right." }
       ]},
       { id: "done", title: "Solved puzzles", blocks: [
-        { t: "p", h: "A solved puzzle can still be opened, but it is read-only: the map centres on the answer, draws a green pin with the 300 m ring, and prints the exact coordinates. No input boxes, no submit button. Useful for seeing which direction you were off by." }
+        { t: "p", h: "A solved puzzle can still be opened, but it is read-only: the map centres on the answer, draws a green pin with that puzzle's radius ring, and prints the exact coordinates and radius. No input boxes, no submit button. Useful for seeing which direction you were off by." }
       ]},
       { id: "admin", title: "Admin panel", blocks: [
         { t: "h4", h: "Logging in" },
@@ -302,6 +303,7 @@ const DOC = {
           "Press New puzzle.",
           "Pick the image: paste an image URL or upload a file from your computer.",
           "Click the correct spot on the map, or type the coordinates.",
+          "Set the hit radius: pick 100 / 300 / 500 / 1000 m or type a custom value (10–50000 m); the red ring on the map follows.",
           "Fill in a title (left empty it becomes “Puzzle #N”) and an optional remark.",
           "Publish; the puzzle shows up on the home page at once."
         ]},
@@ -342,7 +344,7 @@ const DOC = {
           ["Upload says the coordinates are 0,0.", "The GPS field in the file is genuinely empty, not a parsing bug. Use the “pick the original from a folder” entry and choose a file from <code>DCIM/Camera/</code>; if it is still empty, place the pin manually."],
           ["Why is the uploaded image much smaller than the original?", "It is resized to 1400 px at quality 0.82 to save storage and load time. For full quality, publish with an image URL instead of uploading."],
           ["Is the image kept after deleting a puzzle?", "No. Deleting a puzzle also deletes its image object, and replacing an image removes the old one, so the bucket does not collect unreferenced files."],
-          ["Is there a penalty for many wrong guesses?", "No. The count only drives a direction hint every third miss; scoring looks solely at whether the last pin is within 300 m."],
+          ["Is there a penalty for many wrong guesses?", "No. The count only drives a direction hint every third miss; scoring looks solely at whether the last pin is inside that puzzle's radius."],
           ["Why does a puzzle I solved show as solved for others?", "The solved flag is stored in the cloud database and shared globally, not kept in your browser."]
         ]}
       ]}

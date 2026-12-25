@@ -133,6 +133,12 @@ main{position:relative;z-index:1;max-width:1180px;margin:0 auto;padding:26px 20p
 .doc-link{margin:0 0 20px;font-size:14px}
 .doc-link a{display:inline-flex;align-items:center;gap:6px;color:var(--accent2);padding:7px 13px;border-radius:10px;background:rgba(87,184,255,.1);box-shadow:inset 0 0 0 1px rgba(87,184,255,.26);transition:.16s}
 .doc-link a:hover{background:rgba(87,184,255,.18)}
+.radios{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.radios .rad{height:34px;padding:0 13px;border-radius:10px;border:1px solid var(--line);background:var(--panel2);color:var(--muted);font-size:12.5px;cursor:pointer;transition:.16s;white-space:nowrap}
+.radios .rad:hover{color:var(--text)}
+.radios .rad.on{color:#04211a;background:linear-gradient(140deg,var(--accent),#2fc9a0);border-color:transparent;font-weight:600}
+.radios input.rad-input{width:118px;height:34px;padding:0 11px;border-radius:10px;border:1px solid var(--line);background:var(--panel2);color:var(--text);font-size:13px;font-family:inherit;outline:none}
+.radios input.rad-input:focus{border-color:#2f4a66}
 .searchbar{position:relative;max-width:420px;margin:0 0 18px}
 .searchbar .search{width:100%;background:var(--panel);border:1px solid var(--line);border-radius:12px;color:var(--text);font-size:14px;padding:10px 38px 10px 13px;outline:none;font-family:inherit}
 .searchbar .search:focus{border-color:#2f4a66}
@@ -283,6 +289,12 @@ const SB = {
   bucket: "img"
 };
 const RADIUS = 300;
+const RADIUS_MIN = 10, RADIUS_MAX = 50000;
+const radiusOf = p => {
+  const r = +(p && p.radius);
+  return isFinite(r) && r >= RADIUS_MIN && r <= RADIUS_MAX ? Math.round(r) : RADIUS;
+};
+let radiusColOk = null;
 const EGG_TITLES = [
   "Mizong 怎么玩？看图猜地点全流程演示（含方向提示怎么用）",
   "【实拍】看图猜地点第一视角，三分钟带你摸清玩法",
@@ -372,6 +384,7 @@ const I18N = {
     "adm.reset": "Mark unsolved",
     "pz.img": "Image failed to load",
     "pz.zoom": "Tap to zoom",
+    "pz.range": "Hit radius {r}",
     "map.fail": "Map failed to load. Check your connection and refresh.",
     "adm.title": "Admin",
     "adm.sub": "New puzzles show up on the home page right away.",
@@ -434,9 +447,15 @@ const I18N = {
     "new.noteLabel": "Note",
     "new.noteHint": "a hint or what to look at",
     "new.notePh": "e.g. look at the letters on the shop sign",
+    "new.radius": "Hit radius",
+    "new.radiusHint": "presets, or type your own in metres (10–50000)",
+    "new.radiusCustom": "custom",
+    "new.radiusTip": "Any guess within {r} of the real spot counts as solved.",
+    "new.radiusBad": "Radius must be between 10 and 50000 metres",
+    "new.radiusNoCol": "The database has no radius column yet, saved at 300 m",
     "new.loc": "2. Real location",
     "new.pick": "Click the map — the red dot is the answer",
-    "new.picked": "Picked: {lat}, {lng} (300 m circle drawn)",
+    "new.picked": "Picked: {lat}, {lng}",
     "new.me": "Locate me",
     "new.publish": "Publish",
     "new.cancel": "Cancel",
@@ -528,6 +547,7 @@ const I18N = {
     "adm.reset": "标记未解开",
     "pz.img": "图片加载失败",
     "pz.zoom": "点击放大",
+    "pz.range": "判定范围 {r}",
     "map.fail": "地图加载失败，请检查网络后刷新页面。",
     "adm.title": "管理后台",
     "adm.sub": "新增的迷踪题会直接出现在首页。",
@@ -590,9 +610,15 @@ const I18N = {
     "new.noteLabel": "备注",
     "new.noteHint": "可以写提示或出题时的想法",
     "new.notePh": "例如 这道题的重点是店招上的字",
+    "new.radius": "判定范围",
+    "new.radiusHint": "点预设，或自己填，单位米（10–50000）",
+    "new.radiusCustom": "自定义",
+    "new.radiusTip": "误差在 {r} 以内就算答对。",
+    "new.radiusBad": "判定范围要在 10–50000 米之间",
+    "new.radiusNoCol": "数据库还没有 radius 列，这次按 300 米保存",
     "new.loc": "2. 正确位置",
     "new.pick": "在地图上点一下，红点就是正确答案",
-    "new.picked": "已选：{lat}, {lng}（300 米圈已画出）",
+    "new.picked": "已选：{lat}, {lng}",
     "new.me": "定位到我",
     "new.publish": "发布",
     "new.cancel": "取消",
@@ -815,6 +841,13 @@ function dist(a, b) {
   const h = Math.sin(dp / 2) ** 2 + Math.cos(p1) * Math.cos(p2) * Math.sin(dl / 2) ** 2;
   return 2 * R * Math.asin(Math.min(1, Math.sqrt(h)));
 }
+function radiusSpan() {
+  const list = state.puzzles.map(radiusOf);
+  if (!list.length) return t("time.m", { n: RADIUS });
+  const mn = Math.min.apply(null, list), mx = Math.max.apply(null, list);
+  return mn === mx ? t("time.m", { n: mn }) : t("time.m", { n: mn }) + " – " + t("time.m", { n: mx });
+}
+
 function fmtDist(m) {
   if (m < 1000) return t("time.m", { n: Math.round(m) });
   if (m < 10000) return t("time.km", { n: (m / 1000).toFixed(2) });
@@ -1259,7 +1292,8 @@ function rowToPuzzle(r) {
     lng: +r.lng,
     title: r.title || "",
     note: r.note || "",
-    created: +r.created || 0
+    created: +r.created || 0,
+    radius: radiusOf(r)
   };
   if (r.solved) {
     p.solved = true;
@@ -1268,7 +1302,7 @@ function rowToPuzzle(r) {
   return p;
 }
 function puzzleToRow(p) {
-  return {
+  const row = {
     id: p.id,
     img: p.img,
     lat: p.lat,
@@ -1279,6 +1313,8 @@ function puzzleToRow(p) {
     solved: !!p.solved,
     solved_at: p.solved ? (p.solvedAt || Date.now()) : null
   };
+  if (radiusColOk !== false) row.radius = radiusOf(p);
+  return row;
 }
 async function sbErr(r) {
   let txt = "";
@@ -1304,10 +1340,12 @@ async function addPuzzle(p) {
 }
 
 async function updatePuzzle(p) {
+  const body = { img: p.img, lat: p.lat, lng: p.lng, title: p.title || "", note: p.note || "" };
+  if (radiusColOk !== false) body.radius = radiusOf(p);
   const r = await sbFetch("/rest/v1/puzzles?id=eq." + encodeURIComponent(p.id), {
     method: "PATCH",
     headers: { "Content-Type": "application/json", Prefer: "return=minimal" },
-    body: JSON.stringify({ img: p.img, lat: p.lat, lng: p.lng, title: p.title || "", note: p.note || "" })
+    body: JSON.stringify(body)
   });
   if (!r.ok) throw await sbErr(r);
   state.remoteOk = true;
@@ -1540,7 +1578,7 @@ function viewHome(app) {
     '<div class="stats">' +
     '<div class="stat">' + esc(t("home.puzzles")) + '<b>' + state.puzzles.length + '</b></div>' +
     '<div class="stat">' + esc(t("home.solved")) + '<b>' + solvedCount + '</b></div>' +
-    '<div class="stat">' + esc(t("home.radius")) + '<b>' + t("time.m", { n: RADIUS }) + '</b></div>' +
+    '<div class="stat">' + esc(t("home.radius")) + '<b>' + esc(radiusSpan()) + '</b></div>' +
     (sbReady() ? '<div class="stat">' + esc(t("home.data")) + '<b>' + esc(state.remoteOk ? t("data.cloud") : t("data.cache")) + '</b></div>' : '') +
     '</div>' +
     (!state.remoteOk && state.lastErr ? '<p class="tip">' + esc(t("data.err", { msg: state.lastErr })) + '</p>' : '') +
@@ -1590,6 +1628,7 @@ function viewPuzzle(app, id) {
     return;
   }
   const solved = !!p.solved;
+  const R = radiusOf(p);
   app.innerHTML =
     '<div class="pz">' +
       '<div class="pz-left">' +
@@ -1600,11 +1639,13 @@ function viewPuzzle(app, id) {
       '</div>' +
       '<div class="pz-right">' +
         '<div class="map-tools"><span class="hint">' + esc(solved ? t("pz.answerHint") : t("pz.hint")) + '</span>' +
+        '<span class="tag ok" id="rangeTag">' + esc(t("pz.range", { r: t("time.m", { n: R }) })) + '</span>' +
         '<button class="btn ghost sm" id="btnLayer">' + esc(t("pz.sat")) + '</button></div>' +
         '<div class="map" id="map"></div>' +
         (solved
           ? '<div class="result ok" id="answerBox">' + esc(t("pz.answered")) +
-            '<b>' + p.lat.toFixed(6) + ', ' + p.lng.toFixed(6) + '</b></div>'
+            '<b>' + p.lat.toFixed(6) + ', ' + p.lng.toFixed(6) + '</b>' +
+            '<div class="tip" style="margin:6px 0 0">' + esc(t("pz.range", { r: t("time.m", { n: R }) })) + '</div></div>'
           : '<div class="two" style="margin-top:12px">' +
             '<div class="field" style="margin:0"><label>lat</label>' +
             '<input type="number" id="gLat" step="0.000001" placeholder="30.659462"></div>' +
@@ -1647,7 +1688,7 @@ function viewPuzzle(app, id) {
     bindLayer(map);
     if (solved) {
       map.marker("answer", p.lat, p.lng, "#3ddc97");
-      map.circle("r", p.lat, p.lng, RADIUS, "#3ddc97");
+      map.circle("r", p.lat, p.lng, R, "#3ddc97");
       map.resize();
       return;
     }
@@ -1687,10 +1728,10 @@ function viewPuzzle(app, id) {
       tries++;
       const d = dist(guess, [p.lat, p.lng]);
       const res = $("#result");
-      if (d <= RADIUS) {
+      if (d <= R) {
         locked = true;
         map.marker("answer", p.lat, p.lng, "#3ddc97");
-        map.circle("r", p.lat, p.lng, RADIUS, "#3ddc97");
+        map.circle("r", p.lat, p.lng, R, "#3ddc97");
         map.line("l", guess, [p.lat, p.lng], "#3ddc97");
         map.fit([guess, [p.lat, p.lng]]);
         res.className = "result ok";
@@ -1735,7 +1776,7 @@ function viewAdmin(app) {
     '<div class="admin-item">' +
       '<img src="' + esc(p.img) + '" alt="" referrerpolicy="no-referrer" onerror="this.classList.add(\'img-broken\');this.removeAttribute(\'src\')">' +
       '<div class="txt"><div class="t">' + esc(puzzleTitle(p)) + '</div>' +
-      '<div class="m">' + p.lat.toFixed(6) + ", " + p.lng.toFixed(6) + '</div></div>' +
+      '<div class="m">' + p.lat.toFixed(6) + ", " + p.lng.toFixed(6) + ' · ' + esc(t("pz.range", { r: t("time.m", { n: radiusOf(p) }) })) + '</div></div>' +
       '<div class="acts">' +
       (p.solved ? '<span class="tag ok">' + esc(t("badge.done")) + '</span>' : '') +
       (p.solved ? '<button class="btn ghost sm" data-undo="' + esc(p.id) + '">' + esc(t("adm.reset")) + '</button>' : '') +
@@ -1895,6 +1936,15 @@ function viewNew(app, editId) {
             '<div class="field" style="margin:0"><label>lng</label>' +
             '<input type="number" id="lngIn" step="0.000001" placeholder="104.065735"></div>' +
           '</div>' +
+          '<div class="field" style="margin-top:14px"><label>' + esc(t("new.radius")) +
+            '<span class="opt">' + esc(t("new.radiusHint")) + '</span></label>' +
+            '<div class="radios" id="radChips">' +
+            [100, 300, 500, 1000].map(n => '<button type="button" class="rad" data-r="' + n + '">' +
+              esc(t("time.m", { n: n })) + '</button>').join("") +
+            '<input type="number" class="rad-input" id="radCustom" min="10" max="50000" step="10" placeholder="' + esc(t("new.radiusCustom")) + '">' +
+            '</div>' +
+            '<p class="tip" id="radTip"></p>' +
+          '</div>' +
           '<div class="pz-actions"><button class="btn" id="btnPublish" style="flex:1">' + esc(t(ed ? "new.save" : "new.publish")) + '</button>' +
           '<a class="btn ghost sm" href="#/admin">' + esc(t("new.cancel")) + '</a></div>' +
         '</div>' +
@@ -2015,6 +2065,28 @@ function viewNew(app, editId) {
   bindImgRetry(preview, t("pz.img"));
 
   let point = null, mapRef = null;
+  let radius = ed ? radiusOf(ed) : RADIUS;
+
+  const syncRadius = () => {
+    $$("#radChips .rad").forEach(b => b.classList.toggle("on", +b.dataset.r === radius));
+    const ci = $("#radCustom");
+    if (ci) ci.value = [100, 300, 500, 1000].indexOf(radius) >= 0 ? "" : String(radius);
+    const tip = $("#radTip");
+    if (tip) tip.textContent = t("new.radiusTip", { r: t("time.m", { n: radius }) });
+    if (mapRef && point) mapRef.circle("pickr", point[0], point[1], radius, "#ff5b5b");
+  };
+  $$("#radChips .rad").forEach(b => b.onclick = () => { radius = +b.dataset.r; syncRadius(); });
+  const ci = $("#radCustom");
+  if (ci) ci.oninput = () => {
+    const v = Math.round(+ci.value);
+    if (ci.value !== "" && isFinite(v) && v >= RADIUS_MIN && v <= RADIUS_MAX) { radius = v; syncRadius(); }
+  };
+  if (ci) ci.onblur = () => {
+    const v = Math.round(+ci.value);
+    if (ci.value !== "" && (!isFinite(v) || v < RADIUS_MIN || v > RADIUS_MAX)) { toast(t("new.radiusBad")); radius = RADIUS; }
+    syncRadius();
+  };
+  syncRadius();
 
   const setPoint = (lat, lng, pan) => {
     point = [lat, lng];
@@ -2022,7 +2094,7 @@ function viewNew(app, editId) {
     $("#lngIn").value = lng.toFixed(6);
     if (mapRef) {
       mapRef.marker("pick", lat, lng, "#ff5b5b");
-      mapRef.circle("pickr", lat, lng, RADIUS, "#ff5b5b");
+      mapRef.circle("pickr", lat, lng, radius, "#ff5b5b");
       if (pan) mapRef.panTo(lat, lng, 13);
     }
     $("#pickHint").textContent = t("new.picked", { lat: lat.toFixed(5), lng: lng.toFixed(5) });
@@ -2034,6 +2106,7 @@ function viewNew(app, editId) {
     mapRef = map;
     if (point) setPoint(point[0], point[1], true);
     else if (ed) setPoint(ed.lat, ed.lng, true);
+    syncRadius();
     map.onPick((lat, lng) => setPoint(lat, lng, false));
 
     const readInputs = () => {
@@ -2082,7 +2155,8 @@ function viewNew(app, editId) {
         lat: +point[0].toFixed(6),
         lng: +point[1].toFixed(6),
         title: title,
-        note: note
+        note: note,
+        radius: radius
       });
       if (btn) btn.disabled = true;
       try {
@@ -2095,6 +2169,7 @@ function viewNew(app, editId) {
       if (oldPath && oldPath !== newPath) deleteStorageObject(ed.img);
       state.puzzles = state.puzzles.map(x => x.id === ed.id ? next : x);
       await saveLocal();
+      if (radiusColOk === false && radius !== RADIUS) toast(t("new.radiusNoCol"));
       toast(t("new.editOk"));
       location.hash = "#/admin";
       return;
@@ -2106,6 +2181,7 @@ function viewNew(app, editId) {
       lng: +point[1].toFixed(6),
       title: title,
       note: note,
+      radius: radius,
       created: Date.now()
     };
     if (btn) btn.disabled = true;
@@ -2113,6 +2189,7 @@ function viewNew(app, editId) {
       await addPuzzle(p);
       state.puzzles.unshift(p);
       await saveLocal();
+      if (radiusColOk === false && radius !== RADIUS) toast(t("new.radiusNoCol"));
       toast(t("new.okSync"));
     } catch (e) {
       if (btn) btn.disabled = false;
@@ -2183,6 +2260,10 @@ document.addEventListener("visibilitychange", () => { if (!document.hidden) auto
 
 (async function boot() {
   document.documentElement.lang = lang === "zh" ? "zh-CN" : "en";
+  try {
+    const probe = await sbFetch("/rest/v1/puzzles?select=radius&limit=1");
+    radiusColOk = probe.ok;
+  } catch (e) { radiusColOk = false; }
   state.puzzles = readJSON(KEY.puzzles, []);
   state.solved = readJSON(KEY.solved, {});
   render();

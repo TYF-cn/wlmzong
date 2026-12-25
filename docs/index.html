@@ -124,8 +124,9 @@ const DOC = {
     foot: "Mizong · 操作文档 · 文档随功能更新，发现和实际界面对不上可以直接反馈。",
     secs: [
       { id: "start", title: "这是什么，怎么玩", blocks: [
-        { t: "p", h: "「Mizong」是一个看图猜地点的站点：每道题给你一张照片，你要在地图上标出这张照片拍在哪儿。落点离真实位置在<b>本题的判定范围</b>内就算答对，一次不中就继续试，次数不限。判定范围默认 300 米，管理员可以按题设成 100 / 300 / 500 / 1000 米，也能自己填。" },
-        { t: "p", h: "页面右上角可以切换中文 / English；除了看题答题，管理员登录后还能发布新题、改题、删题。" }
+        { t: "p", h: "「Mizong」是一个看图猜地点的站点：每道题给你一张照片，你要在地图上标出这张照片拍在哪儿。落点离真实位置在<b>本题的判定范围</b>内就算答对，一次不中就继续试，次数不限。每道题的判定范围可能不同，具体数值写在答题页地图旁边的「判定范围」标签里。" },
+        { t: "p", h: "页面右上角可以切换中文 / English，点一下换语言，再点一下换回来。" },
+        { t: "p", h: "下面只写看题答题会用到的部分。管理员登录后，文档会自动多出「管理员后台」「上传图片与 EXIF」两节。", adm: true }
       ]},
       { id: "home", title: "首页", blocks: [
         { t: "h4", h: "筛选与排序" },
@@ -169,7 +170,7 @@ const DOC = {
       { id: "done", title: "已完成的题", blocks: [
         { t: "p", h: "解开的题随时可以点开回看，但已经不能再作答：地图直接定位到答案位置，画一个绿点加该题判定圈的圆，下方标出准确经纬度和判定范围，没有输入框也没有提交按钮。可以借此复盘自己当初差在哪个方向。" }
       ]},
-      { id: "admin", title: "管理员后台", blocks: [
+      { id: "admin", title: "管理员后台", adm: true, blocks: [
         { t: "h4", h: "登录" },
         { t: "p", h: "点右上角「登录」输入管理员邮箱和密码。登录状态会保存在这台设备的浏览器里，下次打开还在；点「退出」清除。未登录时看不到「管理员」入口，也进不了发布页。" },
         { t: "h4", h: "题目列表" },
@@ -191,7 +192,7 @@ const DOC = {
         { t: "h4", h: "存储面板" },
         { t: "p", h: "后台底部三个按钮用于排查连接问题：<b>测试连接</b> 检查数据库能不能读写；<b>网络自检</b> 在黑框里打印当前网络与接口返回，出问题把这个框截图最有用；<b>立即拉取</b> 手动从云端拉一次最新列表，绕过 30 秒自动同步。" }
       ]},
-      { id: "upload", title: "上传图片与 EXIF", blocks: [
+      { id: "upload", title: "上传图片与 EXIF", adm: true, blocks: [
         { t: "h4", h: "自动压缩" },
         { t: "p", h: "选好图片后会显示一行信息，例如 <code>JPEG · 原件 4.79 MB · 上传 359 KB</code>。前半是原图格式和大小，后半是上传到仓库的实际体积——图片会被压到长边 1400 像素、质量 0.82，所以体积小很多，这是正常的，不是文件被换掉了。" },
         { t: "h4", h: "自动读经纬度" },
@@ -201,12 +202,15 @@ const DOC = {
         { t: "p", h: "编辑已有题目并换了图片时，新图会写成同一个对象名覆盖旧图，不会在桶里多留一份垃圾文件，旧图同时清掉。" }
       ]},
       { id: "data", title: "数据与同步", blocks: [
-        { t: "p", h: "所有题目存在云端数据库（Supabase），图片存在同一个项目的公开存储桶里。也就是说：所有人打开看到的是同一份题目列表，一道题被别人解开后，你看到的也是「已完成」。" },
+        { t: "p", h: "所有题目存在云端数据库，图片存在同一个项目的公开存储桶里。也就是说：所有人打开看到的是同一份题目列表，一道题被别人解开后，你看到的也是「已完成」。" },
         { t: "ul", items: [
-          "首页、后台每 <b>30 秒</b> 自动同步一次；切回这个标签页时也会立刻拉一次。",
+          "首页每 <b>30 秒</b> 自动同步一次；切回这个标签页时也会立刻拉一次。",
           "答题页不会自动重绘，避免你正在看地图时被刷掉。",
-          "页面里内置的 key 只有读权限，新增、修改、删除必须管理员登录。",
           "没联网时用浏览器本地缓存显示，联网后自动覆盖成云端最新版本。"
+        ]},
+        { t: "ul", adm: true, items: [
+          "首页、后台每 <b>30 秒</b> 自动同步一次；切回这个标签页时也会立刻拉一次。",
+          "页面里内置的 key 只有读权限（Supabase），新增、修改、删除必须管理员登录。"
         ]}
       ]},
       { id: "keys", title: "快捷键总表", blocks: [
@@ -220,13 +224,16 @@ const DOC = {
       ]},
       { id: "faq", title: "常见问题", blocks: [
         { t: "dl", items: [
-          ["首页显示「本地缓存」是怎么回事？", "说明浏览器没连上云端数据库，此时看到的是上次的缓存，能看到题但登录、发布都会失败。先确认网络正常，再到后台点「网络自检」，把黑框内容记下来。"],
+          ["首页显示「本地缓存」是怎么回事？", "说明浏览器没连上云端数据库，此时看到的是上次的缓存，题目能看，但新解开的结果可能同步不上去。确认网络正常后刷新一次即可。"],
+          ["答错很多次会不会有惩罚？", "不会。次数只用于每 3 次给一个方向提示，判对只看最后一次落点是否在该题的判定范围内。"],
+          ["为什么答对了别人看到也是已完成？", "完成状态写在云端数据库里，是全局共享的，不是只存在你自己的浏览器。"]
+        ]},
+        { t: "dl", adm: true, items: [
+          ["首页显示「本地缓存」、后台连不上怎么办？", "先确认网络正常，再到后台点「网络自检」，把黑框里的内容记下来，里面能看出是断网、超时还是被拦截。"],
           ["点登录一直转圈，最后提示邮箱或密码错误？", "密码没错的话，多半是这台设备到数据库的网络被挡住了（登录时真正在做的是访问服务器）。换 Wi-Fi / 移动网络再试一次可以快速区分；一直不通就需要后端换线路。"],
           ["上传时提示「坐标是 0,0」或「GPS 段但坐标 0/0」？", "这是文件里 GPS 字段本身是空的，不是解析出错。改用「从手机文件夹选择原图」入口挑 <code>DCIM/Camera/</code> 里的原图；仍然为空就手动在地图上点出位置。"],
           ["为什么上传后的图片比原图小很多？", "页面会自动压缩到长边 1400 像素、质量 0.82 再上传，用于省存储和加载时间。需要原图画质时不要走这个入口，直接在发布页填一个原图链接。"],
-          ["删了题目，图片还在桶里吗？", "不在了。删除题目会连带删掉对应的图片对象；编辑换图时旧图也会被清掉，桶里不会累积无引用的图片。"],
-          ["答错很多次会不会有惩罚？", "不会。次数只用于每 3 次给一个方向提示，判对只看最后一次落点是否在该题的判定范围内。"],
-          ["为什么答对了别人看到也是已完成？", "完成状态写在云端数据库里，是全局共享的，不是只存在你自己的浏览器。"]
+          ["删了题目，图片还在桶里吗？", "不在了。删除题目会连带删掉对应的图片对象；编辑换图时旧图也会被清掉，桶里不会累积无引用的图片。"]
         ]}
       ]}
     ]
@@ -241,8 +248,9 @@ const DOC = {
     foot: "Mizong · Guide · Kept in step with the site. If something here no longer matches the screen, say so.",
     secs: [
       { id: "start", title: "What this is and how to play", blocks: [
-        { t: "p", h: "Mizong is a photo-location guessing game: each puzzle gives you one photo and you mark where on the map it was taken. A pin within the puzzle's <b>hit radius</b> counts as solved. Unlimited tries; the radius is 300 m by default and the admin can set 100 / 300 / 500 / 1000 m or any custom value per puzzle." },
-        { t: "p", h: "The top right corner switches between Chinese and English. Besides playing, an admin can publish, edit and delete puzzles after logging in." }
+        { t: "p", h: "Mizong is a photo-location guessing game: each puzzle gives you one photo and you mark where on the map it was taken. A pin within the puzzle's <b>hit radius</b> counts as solved. Unlimited tries. The radius differs from puzzle to puzzle — the exact number sits in the 「判定范围」 tag beside the map." },
+        { t: "p", h: "The top right corner switches between Chinese and English: tap once for English, tap again to switch back." },
+        { t: "p", h: "Only the player-facing parts are below. Once an admin is signed in, two more sections appear: Admin panel and Uploads and EXIF.", adm: true }
       ]},
       { id: "home", title: "Home", blocks: [
         { t: "h4", h: "Filters and sorting" },
@@ -286,7 +294,7 @@ const DOC = {
       { id: "done", title: "Solved puzzles", blocks: [
         { t: "p", h: "A solved puzzle can still be opened, but it is read-only: the map centres on the answer, draws a green pin with that puzzle's radius ring, and prints the exact coordinates and radius. No input boxes, no submit button. Useful for seeing which direction you were off by." }
       ]},
-      { id: "admin", title: "Admin panel", blocks: [
+      { id: "admin", title: "Admin panel", adm: true, blocks: [
         { t: "h4", h: "Logging in" },
         { t: "p", h: "Press Log in at the top right and enter the admin email and password. The session is kept in this browser, so it survives a reload; Log out clears it. Without a session the Admin entry is hidden and the publish page is unreachable." },
         { t: "h4", h: "Puzzle list" },
@@ -308,7 +316,7 @@ const DOC = {
         { t: "h4", h: "Diagnostics" },
         { t: "p", h: "Three buttons at the bottom of the panel help with connection problems: <b>Test connection</b> checks database read/write, <b>Network self-check</b> dumps network and API responses into a black box (the most useful thing to screenshot when something breaks), and <b>Pull now</b> forces a fresh list instead of waiting for the 30-second sync." }
       ]},
-      { id: "upload", title: "Uploads and EXIF", blocks: [
+      { id: "upload", title: "Uploads and EXIF", adm: true, blocks: [
         { t: "h4", h: "Automatic compression" },
         { t: "p", h: "After picking a file a line appears, e.g. <code>JPEG · original 4.79 MB · upload 359 KB</code>. The first part is the file as chosen, the second is what actually lands in storage: images are resized to 1400 px on the long edge at quality 0.82. A much smaller upload size is expected and does not mean the file was swapped." },
         { t: "h4", h: "Automatic coordinates" },
@@ -318,12 +326,15 @@ const DOC = {
         { t: "p", h: "Editing a puzzle with a new image writes it over the same object name, so no orphan copy piles up in the bucket, and the previous image is removed." }
       ]},
       { id: "data", title: "Data and syncing", blocks: [
-        { t: "p", h: "Puzzles live in a cloud database (Supabase) and images in a public storage bucket of the same project. Everyone sees the same list, and once a puzzle is solved it shows as solved for everyone." },
+        { t: "p", h: "Puzzles live in a cloud database and images in a public storage bucket of the same project. Everyone sees the same list, and once a puzzle is solved it shows as solved for everyone." },
         { t: "ul", items: [
-          "Home and admin sync every <b>30 seconds</b>; returning to the tab also triggers a fetch.",
+          "The home page syncs every <b>30 seconds</b>; returning to the tab also triggers a fetch.",
           "The puzzle page never re-renders on its own, so your map work is not wiped.",
-          "The key embedded in the page is read-only; creating, editing and deleting require an admin session.",
           "Offline, the browser cache is shown; once online it is replaced by the cloud copy."
+        ]},
+        { t: "ul", adm: true, items: [
+          "Home and admin sync every <b>30 seconds</b>; returning to the tab also triggers a fetch.",
+          "The key embedded in the page is read-only (Supabase); creating, editing and deleting require an admin session."
         ]}
       ]},
       { id: "keys", title: "Keyboard shortcuts", blocks: [
@@ -337,13 +348,16 @@ const DOC = {
       ]},
       { id: "faq", title: "FAQ", blocks: [
         { t: "dl", items: [
-          ["Home says “Local cache”. What happened?", "The browser could not reach the cloud database, so the previous copy is shown. You can browse, but logging in and publishing will fail. Check your network, then run Network self-check in the admin panel and keep the output."],
+          ["Home says “Local cache”. What happened?", "The browser could not reach the cloud database, so the previous copy is shown. Puzzles still open, but a new solve may not sync. Check the network and reload."],
+          ["Is there a penalty for many wrong guesses?", "No. The count only drives a direction hint every third miss; scoring looks solely at whether the last pin is inside that puzzle's radius."],
+          ["Why does a puzzle I solved show as solved for others?", "The solved flag is stored in the cloud database and shared globally, not kept in your browser."]
+        ]},
+        { t: "dl", adm: true, items: [
+          ["Home says “Local cache” and the panel cannot connect — what now?", "Confirm the network first, then press Network self-check in the admin panel and keep the output; it shows whether it was a dead link, a timeout or a block."],
           ["Login spins forever and then says wrong email or password.", "If the password is right, the device most likely cannot reach the database (logging in is really a server call). Switching between Wi-Fi and mobile data tells you quickly; if neither works the backend needs a different route."],
           ["Upload says the coordinates are 0,0.", "The GPS field in the file is genuinely empty, not a parsing bug. Use the “pick the original from a folder” entry and choose a file from <code>DCIM/Camera/</code>; if it is still empty, place the pin manually."],
           ["Why is the uploaded image much smaller than the original?", "It is resized to 1400 px at quality 0.82 to save storage and load time. For full quality, publish with an image URL instead of uploading."],
-          ["Is the image kept after deleting a puzzle?", "No. Deleting a puzzle also deletes its image object, and replacing an image removes the old one, so the bucket does not collect unreferenced files."],
-          ["Is there a penalty for many wrong guesses?", "No. The count only drives a direction hint every third miss; scoring looks solely at whether the last pin is inside that puzzle's radius."],
-          ["Why does a puzzle I solved show as solved for others?", "The solved flag is stored in the cloud database and shared globally, not kept in your browser."]
+          ["Is the image kept after deleting a puzzle?", "No. Deleting a puzzle also deletes its image object, and replacing an image removes the old one, so the bucket does not collect unreferenced files."]
         ]}
       ]}
     ]
@@ -353,10 +367,24 @@ const DOC = {
 const EGG_TITLES = [
   "Mizong 使用教程：从第一道题到发布新题（4 分钟完整版）",
   "看图猜地点怎么玩？Mizong 全流程实操演示 1080P",
-  "【教程】Mizong 站点所有功能上手，含管理员发布与改删",
+  "【教程】Mizong 站点所有功能上手演示",
   "三分钟学会 Mizong：选点、提交、看答案、上传带定位的照片"
 ];
 const EGG_PICK = EGG_TITLES[Math.floor(Math.random() * EGG_TITLES.length)];
+
+function isAdm() {
+  try {
+    const s = JSON.parse(localStorage.getItem("mz_sb") || "null");
+    return !!(s && (s.access_token || s.refresh_token));
+  } catch (e) { return false; }
+}
+function visibleSecs() {
+  const a = isAdm();
+  return DOC[lang].secs
+    .filter(s => !s.adm || a)
+    .map(s => Object.assign({}, s, { blocks: s.blocks.filter(b => !b.adm || a) }))
+    .filter(s => s.blocks.length);
+}
 
 function esc(s) { return String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c])); }
 
@@ -383,16 +411,28 @@ function render() {
     (lang === "zh"
       ? '<p class="egg">配套视频：<a href="https://music.163.com/song/media/outer/url?id=5221167.mp3" target="_blank" rel="noopener">' + esc(EGG_PICK) + '</a></p>'
       : "");
+  const secs = visibleSecs();
   document.getElementById("toc").innerHTML = "<div>" + esc(d.tocLabel) + "</div>" +
-    d.secs.map((s, i) => '<a href="#' + s.id + '">' +
+    secs.map((s, i) => '<a href="#' + s.id + '">' +
       (lang === "zh" ? ["一", "二", "三", "四", "五", "六", "七", "八", "九", "十"][i] + "、" : (i + 1) + ". ") +
       esc(s.title) + "</a>").join("");
   document.getElementById("main").innerHTML =
     '<p class="lead">' + d.lead + "</p>" +
-    d.secs.map((s, i) =>
+    secs.map((s, i) =>
       '<section id="' + s.id + '"><h3 class="sec"><i>' + (i + 1) + "</i>" + esc(s.title) + "</h3>" +
       s.blocks.map(blockHtml).join("") + "</section>").join("");
 }
+
+let lastAdm = isAdm();
+const syncAdm = () => {
+  const a = isAdm();
+  if (a === lastAdm) return;
+  lastAdm = a;
+  render();
+};
+window.addEventListener("focus", syncAdm);
+window.addEventListener("storage", syncAdm);
+document.addEventListener("visibilitychange", syncAdm);
 
 document.getElementById("btnLang").onclick = () => {
   lang = lang === "zh" ? "en" : "zh";

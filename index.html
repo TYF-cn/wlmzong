@@ -207,6 +207,7 @@ textarea{resize:vertical;min-height:78px;line-height:1.6}
   .admin-item .acts .btn{padding:7px 12px;font-size:12.5px}
   .admin-item .acts .tag{order:-1;margin-right:auto}
 }
+.exif-actions{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
 .filealt{margin-top:8px;background:none;border:0;color:var(--accent);font-size:12.5px;padding:4px 0;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
 .viewer{position:fixed;inset:0;z-index:130;display:none;background:#03060a;touch-action:none;overscroll-behavior:contain}
 .viewer.show{display:block}
@@ -426,6 +427,10 @@ const I18N = {
     "new.exifNone": "This file is {fmt} and carries no EXIF at all. WebP and PNG are usually converted or re-saved copies, and the original JPEG or HEIC is the one that holds the coordinates. Pick the spot on the map or type the coordinates.",
     "new.exifNoGps": "EXIF found, but it carries no GPS. The camera probably had location permission off. Pick the spot on the map or type the coordinates.",
     "new.exifBad": "The file has a GPS block but the coordinates could not be read ({why}). Pick the spot on the map or type the coordinates.",
+    "new.exifZero": "The GPS block in this file is all zeros ({why}). That is Android's doing: since Android 10 the gallery hands apps a copy with the location wiped, so no website can read it from this file. Pick the original from Files, take the photo through the camera button, or just click the spot on the map.",
+    "new.exifRawBtn": "Pick the original file",
+    "new.exifCamBtn": "Take a photo instead",
+    "new.fileCam": "Take a photo with this page (GPS usually kept)",
     "new.editOk": "Saved",
     "new.editFail": "Save failed: {msg}",
     "new.sub": "Paste an image link, click the real spot on the map (or type coordinates), then publish.",
@@ -589,6 +594,10 @@ const I18N = {
     "new.exifNone": "这个文件是 {fmt}，里面完全没有 EXIF。WebP、PNG 多半是转格式或另存后的副本，只有原始 JPEG / HEIC 才带坐标。请自己在地图上选点或者输入经纬度。",
     "new.exifNoGps": "图片有 EXIF，但里面没写经纬度（拍照时相机可能没给定位权限）。请自己在地图上选点或者输入经纬度。",
     "new.exifBad": "文件里有 GPS 段，但坐标没读出来（{why}）。请自己在地图上选点或者输入经纬度。",
+    "new.exifZero": "这张图的 GPS 段全是 0（{why}）。这是安卓系统干的：Android 10 之后相册交给网页的是抹掉位置的副本，任何网站在这个文件上都读不出坐标。要么从「文件 / 浏览」里挑原图，要么用下面的拍照入口现拍一张，要么直接在地图上点位置。",
+    "new.exifRawBtn": "改选原图",
+    "new.exifCamBtn": "改成现拍",
+    "new.fileCam": "用本页现拍一张（一般保留定位）",
     "new.editOk": "已保存修改",
     "new.editFail": "保存失败：{msg}",
     "new.sub": "先填图片链接，再在地图上点出正确位置（也可以直接输经纬度），然后发布。",
@@ -1948,7 +1957,9 @@ function viewNew(app, editId) {
           '<span class="fp-txt" id="fpTxt">' + esc(t("new.fileLabel")) + '</span>' +
           '<span class="fp-sub" id="fpSub"></span></label>' +
           '<input type="file" id="imgFile" accept="image/*" class="hidden-file">' +
+          '<button class="filealt" id="fileCam">' + esc(t("new.fileCam")) + '</button>' +
           '<button class="filealt" id="fileAlt">' + esc(t("new.fileAlt")) + '</button>' +
+          '<input type="file" id="imgFileCam" accept="image/*" capture="environment" class="hidden-file">' +
           '<input type="file" id="imgFileRaw" class="hidden-file">' +
           '<p class="tip" id="exifTip"></p></div></div>' +
           '<div class="shot-wrap" style="min-height:180px">' +
@@ -2049,6 +2060,8 @@ function viewNew(app, editId) {
   $("#filePick").onclick = () => $("#imgFile").click();
   $("#fileAlt").onclick = () => $("#imgFileRaw").click();
   $("#imgFileRaw").onchange = e => pickFile(e.target.files && e.target.files[0], e.target);
+  $("#fileCam").onclick = () => $("#imgFileCam").click();
+  $("#imgFileCam").onchange = e => pickFile(e.target.files && e.target.files[0], e.target);
 
   $("#imgFile").onchange = e => pickFile(e.target.files && e.target.files[0], e.target);
 
@@ -2075,7 +2088,18 @@ function viewNew(app, editId) {
       tip.textContent = t("new.exifOk", { lat: info.gps.lat.toFixed(5), lng: info.gps.lng.toFixed(5) });
     } else if (info && info.gpsTag) {
       tip.className = "tip warn";
-      tip.textContent = t("new.exifBad", { why: info.note || "-" });
+      const zeroed = /分母为 0|坐标是 0,0/.test(info.note || "");
+      if (zeroed) {
+        const why = (info.note || "").replace(/^GPS 分母为 0（(.+)）$/, "$1").replace(/^坐标是 0,0（(.+)）$/, "$1");
+        tip.innerHTML = esc(t("new.exifZero", { why: why })) +
+          '<span class="exif-actions"><button type="button" class="btn ghost sm" id="exifRaw">' +
+          esc(t("new.exifRawBtn")) + '</button><button type="button" class="btn ghost sm" id="exifCam">' +
+          esc(t("new.exifCamBtn")) + '</button></span>';
+        const rb = $("#exifRaw"); if (rb) rb.onclick = () => $("#imgFileRaw").click();
+        const cb = $("#exifCam"); if (cb) cb.onclick = () => $("#imgFileCam").click();
+      } else {
+        tip.textContent = t("new.exifBad", { why: info.note || "-" });
+      }
     } else if (info && info.hasExif) {
       tip.className = "tip warn";
       tip.textContent = t("new.exifNoGps");

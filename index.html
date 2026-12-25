@@ -615,7 +615,7 @@ const I18N = {
     "new.radiusCustom": "自定义",
     "new.radiusTip": "误差在 {r} 以内就算答对。",
     "new.radiusBad": "判定范围要在 10–50000 米之间",
-    "new.radiusNoCol": "数据库还没有 radius 列，这次按 300 米保存",
+    "new.radiusNoCol": "数据库还没有 radius 列，判定范围先跟着备注一起存",
     "new.loc": "2. 正确位置",
     "new.pick": "在地图上点一下，红点就是正确答案",
     "new.picked": "已选：{lat}, {lng}",
@@ -1143,6 +1143,9 @@ async function createMap(host, opts) {
   let mode = "std";
   let tile = L.tileLayer(TILES.std, { subdomains: "1234", maxZoom: 18, minZoom: 3 }).addTo(map);
 
+  const safeInvalidate = () => {
+    try { if (map._loaded && map.getContainer() && document.body.contains(map.getContainer())) map.invalidateSize(); } catch (e) {}
+  };
   const api = {
     raw: map,
     setMode(m) {
@@ -1183,7 +1186,7 @@ async function createMap(host, opts) {
       if (!pts.length) return;
       map.fitBounds(L.latLngBounds(pts), { padding: [50, 50], maxZoom: 15 });
     },
-    resize() { setTimeout(() => map.invalidateSize(), 80); },
+    resize() { setTimeout(safeInvalidate, 80); },
     onPick(fn) {
       map.on("click", e => {
         const w = gcjToWgs(e.latlng.lat, e.latlng.lng);
@@ -1192,7 +1195,7 @@ async function createMap(host, opts) {
     },
     destroy() { try { map.remove(); } catch (e) {} }
   };
-  setTimeout(() => map.invalidateSize(), 120);
+  setTimeout(safeInvalidate, 120);
   return api;
 }
 
@@ -1284,16 +1287,24 @@ async function sbFetch(path, opts) {
   if (r.status === 401 && sbSession()) { sbSignOut(); }
   return r;
 }
+const RMARK = /\[\[r:(\d+)\]\]\s*$/;
+function splitNote(note) {
+  const s = String(note || "");
+  const m = s.match(RMARK);
+  if (!m) return { note: s, radius: null };
+  return { note: s.replace(RMARK, "").replace(/\s+$/, ""), radius: +m[1] };
+}
 function rowToPuzzle(r) {
+  const sn = splitNote(r.note);
   const p = {
     id: r.id,
     img: r.img || "",
     lat: +r.lat,
     lng: +r.lng,
     title: r.title || "",
-    note: r.note || "",
+    note: sn.note,
     created: +r.created || 0,
-    radius: radiusOf(r)
+    radius: sn.radius ? radiusOf({ radius: sn.radius }) : radiusOf(r)
   };
   if (r.solved) {
     p.solved = true;
@@ -1313,7 +1324,9 @@ function puzzleToRow(p) {
     solved: !!p.solved,
     solved_at: p.solved ? (p.solvedAt || Date.now()) : null
   };
-  if (radiusColOk !== false) row.radius = radiusOf(p);
+  const R = radiusOf(p);
+  if (radiusColOk !== false) row.radius = R;
+  else if (R !== RADIUS) row.note = (row.note ? row.note + "\n" : "") + "[[r:" + R + "]]";
   return row;
 }
 async function sbErr(r) {
@@ -1341,7 +1354,9 @@ async function addPuzzle(p) {
 
 async function updatePuzzle(p) {
   const body = { img: p.img, lat: p.lat, lng: p.lng, title: p.title || "", note: p.note || "" };
-  if (radiusColOk !== false) body.radius = radiusOf(p);
+  const R = radiusOf(p);
+  if (radiusColOk !== false) body.radius = R;
+  else if (R !== RADIUS) body.note = (body.note ? body.note + "\n" : "") + "[[r:" + R + "]]";
   const r = await sbFetch("/rest/v1/puzzles?id=eq." + encodeURIComponent(p.id), {
     method: "PATCH",
     headers: { "Content-Type": "application/json", Prefer: "return=minimal" },
@@ -2064,7 +2079,9 @@ function viewNew(app, editId) {
   }
   bindImgRetry(preview, t("pz.img"));
 
-  let point = null, mapRef = null;
+  let point = ed && isFinite(ed.lat) && isFinite(ed.lng) ? [ed.lat, ed.lng] : null;
+  if (point) { $("#latIn").value = ed.lat.toFixed(6); $("#lngIn").value = ed.lng.toFixed(6); }
+  let mapRef = null;
   let radius = ed ? radiusOf(ed) : RADIUS;
 
   const syncRadius = () => {

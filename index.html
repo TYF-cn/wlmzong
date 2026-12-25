@@ -332,7 +332,7 @@ const I18N = {
     "lg.timeout": "The server did not answer in time. Try again.",
     "lg.srv": "Server said: {msg}",
     "home.h1": "Look at the photo. Find the spot.",
-    "home.p": "Every puzzle is one photo. Drop a pin on the map — within 300 m of the real spot counts as solved. Unlimited tries, take your time.",
+    "home.p": "Every puzzle is one photo. Drop a pin on the map — within that puzzle's hit radius counts as solved. Unlimited tries, take your time.",
     "home.puzzles": "Puzzles",
     "home.solved": "Solved",
     "home.radius": "Radius",
@@ -448,7 +448,7 @@ const I18N = {
     "new.noteHint": "a hint or what to look at",
     "new.notePh": "e.g. look at the letters on the shop sign",
     "new.radius": "Hit radius",
-    "new.radiusHint": "presets, or type your own in metres (10–50000)",
+    "new.radiusHint": "presets, or type your own in metres (10 to 50000)",
     "new.radiusCustom": "custom",
     "new.radiusTip": "Any guess within {r} of the real spot counts as solved.",
     "new.radiusBad": "Radius must be between 10 and 50000 metres",
@@ -495,7 +495,7 @@ const I18N = {
     "lg.timeout": "服务器一直没响应，超时了，再试一次",
     "lg.srv": "服务器返回：{msg}",
     "home.h1": "看图片，把位置找出来",
-    "home.p": "每道题只有一张照片。在地图上点出你判断的位置，误差在 300 米以内就算解开。次数不限，可以慢慢推。",
+    "home.p": "每道题只有一张照片。在地图上点出你判断的位置，误差在本题的判定范围内就算解开。次数不限，可以慢慢推。",
     "home.puzzles": "题目",
     "home.solved": "已解开",
     "home.radius": "判定半径",
@@ -611,7 +611,7 @@ const I18N = {
     "new.noteHint": "可以写提示或出题时的想法",
     "new.notePh": "例如 这道题的重点是店招上的字",
     "new.radius": "判定范围",
-    "new.radiusHint": "点预设，或自己填，单位米（10–50000）",
+    "new.radiusHint": "点预设，或自己填，单位米（10 到 50000，最大 5 万米）",
     "new.radiusCustom": "自定义",
     "new.radiusTip": "误差在 {r} 以内就算答对。",
     "new.radiusBad": "判定范围要在 10–50000 米之间",
@@ -841,13 +841,6 @@ function dist(a, b) {
   const h = Math.sin(dp / 2) ** 2 + Math.cos(p1) * Math.cos(p2) * Math.sin(dl / 2) ** 2;
   return 2 * R * Math.asin(Math.min(1, Math.sqrt(h)));
 }
-function radiusSpan() {
-  const list = state.puzzles.map(radiusOf);
-  if (!list.length) return t("time.m", { n: RADIUS });
-  const mn = Math.min.apply(null, list), mx = Math.max.apply(null, list);
-  return mn === mx ? t("time.m", { n: mn }) : t("time.m", { n: mn }) + " – " + t("time.m", { n: mx });
-}
-
 function fmtDist(m) {
   if (m < 1000) return t("time.m", { n: Math.round(m) });
   if (m < 10000) return t("time.km", { n: (m / 1000).toFixed(2) });
@@ -1590,12 +1583,6 @@ function viewHome(app) {
     '<button class="sort-btn' + (state.sort === "old" ? ' on' : '') + '" data-sort="old" title="' + esc(t("home.sortOld")) + '">' + esc(t("home.sortOldLabel")) + '</button>' +
     '</div>' +
     '</div>' +
-    '<div class="stats">' +
-    '<div class="stat">' + esc(t("home.puzzles")) + '<b>' + state.puzzles.length + '</b></div>' +
-    '<div class="stat">' + esc(t("home.solved")) + '<b>' + solvedCount + '</b></div>' +
-    '<div class="stat">' + esc(t("home.radius")) + '<b>' + esc(radiusSpan()) + '</b></div>' +
-    (sbReady() ? '<div class="stat">' + esc(t("home.data")) + '<b>' + esc(state.remoteOk ? t("data.cloud") : t("data.cache")) + '</b></div>' : '') +
-    '</div>' +
     (!state.remoteOk && state.lastErr ? '<p class="tip">' + esc(t("data.err", { msg: state.lastErr })) + '</p>' : '') +
     '</section>' +
     '<div class="searchbar"><input type="text" id="homeQ" class="search" placeholder="' +
@@ -2084,10 +2071,10 @@ function viewNew(app, editId) {
   let mapRef = null;
   let radius = ed ? radiusOf(ed) : RADIUS;
 
-  const syncRadius = () => {
+  const syncRadius = keepCustom => {
     $$("#radChips .rad").forEach(b => b.classList.toggle("on", +b.dataset.r === radius));
     const ci = $("#radCustom");
-    if (ci) ci.value = [100, 300, 500, 1000].indexOf(radius) >= 0 ? "" : String(radius);
+    if (ci && !keepCustom) ci.value = [100, 300, 500, 1000].indexOf(radius) >= 0 ? "" : String(radius);
     const tip = $("#radTip");
     if (tip) tip.textContent = t("new.radiusTip", { r: t("time.m", { n: radius }) });
     if (mapRef && point) mapRef.circle("pickr", point[0], point[1], radius, "#ff5b5b");
@@ -2096,11 +2083,16 @@ function viewNew(app, editId) {
   const ci = $("#radCustom");
   if (ci) ci.oninput = () => {
     const v = Math.round(+ci.value);
-    if (ci.value !== "" && isFinite(v) && v >= RADIUS_MIN && v <= RADIUS_MAX) { radius = v; syncRadius(); }
+    if (ci.value !== "" && isFinite(v) && v >= RADIUS_MIN && v <= RADIUS_MAX) { radius = v; syncRadius(true); }
   };
   if (ci) ci.onblur = () => {
-    const v = Math.round(+ci.value);
-    if (ci.value !== "" && (!isFinite(v) || v < RADIUS_MIN || v > RADIUS_MAX)) { toast(t("new.radiusBad")); radius = RADIUS; }
+    if (ci.value !== "") {
+      const v = Math.round(+ci.value);
+      if (!isFinite(v)) radius = RADIUS;
+      else if (v < RADIUS_MIN) radius = RADIUS_MIN;
+      else if (v > RADIUS_MAX) radius = RADIUS_MAX;
+      if (!isFinite(v) || v < RADIUS_MIN || v > RADIUS_MAX) toast(t("new.radiusBad"));
+    }
     syncRadius();
   };
   syncRadius();

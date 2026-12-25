@@ -173,8 +173,7 @@ main{position:relative;z-index:1;max-width:1180px;margin:0 auto;padding:26px 20p
 .filter-btn.on i{opacity:.95}
 .field label.filepick{display:flex;flex-direction:row;align-items:center;gap:11px;padding:11px 14px;margin-bottom:0;border-radius:12px;border:1px dashed rgba(255,255,255,.2);background:var(--panel2);cursor:pointer;transition:.16s}
 .field label.filepick:hover{border-color:var(--acc);background:rgba(255,255,255,.05)}
-.field label.filepick.raw{border-style:dashed}
-.filepick.on{border-style:solid;border-color:var(--acc)}
+.field label.filepick.on{border-style:solid;border-color:var(--acc)}
 .fp-ico{width:28px;height:28px;border-radius:9px;display:grid;place-items:center;background:rgba(255,255,255,.08);font-size:16px;line-height:1;color:var(--fg);flex:0 0 auto}
 .fp-txt{font-size:13px;color:var(--muted);flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .fp-txt b{color:var(--fg);font-weight:600}
@@ -428,7 +427,7 @@ const I18N = {
     "new.exifNone": "This file is {fmt} and carries no EXIF at all. WebP and PNG are usually converted or re-saved copies, and the original JPEG or HEIC is the one that holds the coordinates. Pick the spot on the map or type the coordinates.",
     "new.exifNoGps": "EXIF found, but it carries no GPS. The camera probably had location permission off. Pick the spot on the map or type the coordinates.",
     "new.exifBad": "The file has a GPS block but the coordinates could not be read ({why}). Pick the spot on the map or type the coordinates.",
-    "new.exifZero": "The GPS block in this file is all zeros ({why}). That is Android's doing: since Android 10 the gallery hands apps a copy with the location wiped, so no website can read it from this file. Pick the original from Files, take the photo through the camera button, or just click the spot on the map. Trying the same photo in another browser on the phone (the built-in one, Quark, etc.) is also worth a shot, since browsers do not all route through the same picker. The next tap on the picker above will open the file browser directly, so you can retry the same photo through the other route.",
+    "new.exifZero": "The GPS block in this file is all zeros ({why}). That is Android's doing: since Android 10 the gallery hands apps a copy with the location wiped, so no website can read it from this file. Pick the original from Files, take the photo through the camera button, or just click the spot on the map. Trying the same photo in another browser on the phone (the built-in one, Quark, etc.) is also worth a shot, since browsers do not all route through the same picker.",
     "new.exifRawBtn": "Pick the original file",
     "new.exifCamBtn": "Take a photo instead",
     "new.fileCam": "Take a photo with this page (GPS usually kept)",
@@ -595,7 +594,7 @@ const I18N = {
     "new.exifNone": "这个文件是 {fmt}，里面完全没有 EXIF。WebP、PNG 多半是转格式或另存后的副本，只有原始 JPEG / HEIC 才带坐标。请自己在地图上选点或者输入经纬度。",
     "new.exifNoGps": "图片有 EXIF，但里面没写经纬度（拍照时相机可能没给定位权限）。请自己在地图上选点或者输入经纬度。",
     "new.exifBad": "文件里有 GPS 段，但坐标没读出来（{why}）。请自己在地图上选点或者输入经纬度。",
-    "new.exifZero": "这张图的 GPS 段全是 0（{why}）。这是安卓系统干的：Android 10 之后相册交给网页的是抹掉位置的副本，任何网站在这个文件上都读不出坐标。要么从「文件 / 浏览」里挑原图，要么用下面的拍照入口现拍一张，要么直接在地图上点位置。也可以换一个浏览器（手机自带浏览器、夸克等）用同一张图再试，各家走的选图通道不一样，有的不做这层脱敏。下一次点上面的「选择图片」会直接走文件通道，正好换个入口再选一遍。",
+    "new.exifZero": "这张图的 GPS 段全是 0（{why}）。这是安卓系统干的：Android 10 之后相册交给网页的是抹掉位置的副本，任何网站在这个文件上都读不出坐标。要么从「文件 / 浏览」里挑原图，要么用下面的拍照入口现拍一张，要么直接在地图上点位置。也可以换一个浏览器（手机自带浏览器、夸克等）用同一张图再试，各家走的选图通道不一样，有的不做这层脱敏。",
     "new.exifRawBtn": "改选原图",
     "new.exifCamBtn": "改成现拍",
     "new.fileCam": "用本页现拍一张（一般保留定位）",
@@ -2058,8 +2057,7 @@ function viewNew(app, editId) {
     fr.readAsDataURL(file);
   });
 
-  let preferRaw = false;
-  $("#filePick").onclick = () => (preferRaw ? $("#imgFileRaw") : $("#imgFile")).click();
+  $("#filePick").onclick = () => $("#imgFile").click();
   $("#fileAlt").onclick = () => $("#imgFileRaw").click();
   $("#imgFileRaw").onchange = e => pickFile(e.target.files && e.target.files[0], e.target);
   $("#fileCam").onclick = () => $("#imgFileCam").click();
@@ -2085,8 +2083,6 @@ function viewNew(app, editId) {
     const tip = $("#exifTip");
     $("#fpSub").textContent = ((info && info.fmt) || "?") + " · 原件 " + (f.size / 1048576).toFixed(2) + " MB · 上传 " + picked.kb + " KB";
     if (info && info.gps) {
-      preferRaw = false;
-      $("#filePick").classList.remove("raw");
       setPoint(info.gps.lat, info.gps.lng, true);
       tip.className = "tip ok";
       tip.textContent = t("new.exifOk", { lat: info.gps.lat.toFixed(5), lng: info.gps.lng.toFixed(5) });
@@ -2094,8 +2090,6 @@ function viewNew(app, editId) {
       tip.className = "tip warn";
       const zeroed = /分母为 0|坐标是 0,0/.test(info.note || "");
       if (zeroed) {
-        preferRaw = true;
-        $("#filePick").classList.add("raw");
         const why = (info.note || "").replace(/^GPS 分母为 0（(.+)）$/, "$1").replace(/^坐标是 0,0（(.+)）$/, "$1");
         tip.innerHTML = esc(t("new.exifZero", { why: why })) +
           '<span class="exif-actions"><button type="button" class="btn ghost sm" id="exifRaw">' +

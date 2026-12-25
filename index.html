@@ -460,6 +460,7 @@ const I18N = {
     "new.fileLabel": "Choose an image",
     "new.fileHint": "compressed automatically, saved into your repo's img folder",
     "new.uploading": "Uploading image…",
+    "new.renamed": "The bucket only accepts Latin file names, so this one is saved as {name}.",
     "new.uploadFail": "Image upload failed: {msg}",
     "new.needFile": "Pick an image file first",
     "new.info": "2. Details (optional)",
@@ -632,6 +633,7 @@ const I18N = {
     "new.fileLabel": "选择图片",
     "new.fileHint": "会自动压缩，存进你仓库的 img 目录",
     "new.uploading": "正在上传图片…",
+    "new.renamed": "存储只接受英文数字文件名，这张已存成 {name}。",
     "new.uploadFail": "图片上传失败：{msg}",
     "new.needFile": "先选一张图片",
     "new.info": "2. 信息（可选）",
@@ -2199,8 +2201,9 @@ function viewNew(app, editId) {
   const safeName = fname => {
     const raw = String(fname || "").split(/[\\/]/).pop();
     let base = raw.replace(/\.[^.]*$/, "");
-    base = base.replace(/[\\/:*?"<>|#%]+/g, "-").replace(/^[-.\s]+|[-.\s]+$/g, "").slice(0, 80);
-    return (base || "img") + ".jpg";
+    base = base.replace(/[^A-Za-z0-9._ ()-]+/g, "-").replace(/-{2,}/g, "-").replace(/^[-._ ]+|[-._ ]+$/g, "").slice(0, 60);
+    if (base.replace(/[^A-Za-z0-9]/g, "").length < 3) base = "img-" + Date.now().toString(36);
+    return base + ".jpg";
   };
   const freeName = async name => {
     const m = name.match(/^(.*?)(\.[^.]+)$/);
@@ -2218,7 +2221,9 @@ function viewNew(app, editId) {
   };
   async function uploadImage(b64, keepPath, origName) {
     if (!sbReady()) throw new Error("supabase not configured");
-    const name = keepPath || await freeName(safeName(origName));
+    const wanted = safeName(origName);
+    const name = keepPath || await freeName(wanted);
+    if (!keepPath && name !== String(origName || "").split(/[\\/]/).pop()) toast(t("new.renamed", { name: name }));
     const bin = atob(b64);
     const bytes = new Uint8Array(bin.length);
     for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
@@ -2230,6 +2235,7 @@ function viewNew(app, editId) {
     if (!res.ok) throw new Error(res.status + " " + (await res.text()).slice(0, 60));
     return SB.url + "/storage/v1/object/public/" + SB.bucket + "/" + encodeURIComponent(name) + "?v=" + Date.now();
   }
+
   bindImgRetry(preview, t("pz.img"));
 
   let point = ed && isFinite(ed.lat) && isFinite(ed.lng) ? [ed.lat, ed.lng] : null;

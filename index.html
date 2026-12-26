@@ -316,12 +316,22 @@ const EGG_TITLES = [
   "看图猜地点上手实录：一段视频看懂所有操作"
 ];
 const EGG_PICK = EGG_TITLES[Math.floor(Math.random() * EGG_TITLES.length)];
-const BUILD = "2026.12.26-5";
+const BUILD = "2026.12.26-6";
 const TAB_TO_PARAM = { open: "unsolved", done: "solved", all: "all" };
 const PARAM_TO_TAB = { unsolved: "open", solved: "done", all: "all" };
 function tabFromQuery() {
   const v = new URLSearchParams(location.search).get("tab");
   return v && PARAM_TO_TAB[v] ? PARAM_TO_TAB[v] : null;
+}
+function sortFromQuery() {
+  const v = new URLSearchParams(location.search).get("sort");
+  return v === "new" || v === "old" ? v : null;
+}
+function setSortParam(v) {
+  const url = new URL(location.href);
+  if (url.searchParams.get("sort") === v) return;
+  url.searchParams.set("sort", v);
+  try { history.replaceState(null, "", url.pathname + url.search + url.hash); } catch (e) {}
 }
 function setTabParam(f) {
   const url = new URL(location.href);
@@ -699,7 +709,7 @@ function t(key, vars) {
 const $ = (s, r) => (r || document).querySelector(s);
 const $$ = (s, r) => Array.from((r || document).querySelectorAll(s));
 
-const state = { puzzles: [], map: null, solved: readJSON(KEY.solved, {}), remoteOk: false, lastErr: "", route: "home", del: readJSON(KEY.del, []), filter: tabFromQuery() || localStorage.getItem(KEY.filter) || "open", q: "", sort: localStorage.getItem(KEY.sort) || "new" };
+const state = { puzzles: [], map: null, solved: readJSON(KEY.solved, {}), remoteOk: false, lastErr: "", route: "home", del: readJSON(KEY.del, []), filter: tabFromQuery() || localStorage.getItem(KEY.filter) || "open", q: "", sort: sortFromQuery() || localStorage.getItem(KEY.sort) || "new" };
 
 function readJSON(k, def) {
   try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : def; } catch (e) { return def; }
@@ -1753,6 +1763,7 @@ function viewHome(app) {
     b.onclick = () => {
       state.sort = b.dataset.sort;
       localStorage.setItem(KEY.sort, state.sort);
+      setSortParam(state.sort);
       app.querySelectorAll(".sort-btn").forEach(x => x.classList.toggle("on", x.dataset.sort === state.sort));
       paint();
     };

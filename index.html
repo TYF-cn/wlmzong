@@ -341,6 +341,7 @@ const I18N = {
     "lg.go": "Log in",
     "lg.cancel": "Cancel",
     "lg.expired": "Session expired. Please sign in again.",
+    "lg.needLogin": "You are not signed in with a valid admin session. Sign in again, then re-upload.",
     "lg.err": "Wrong email or password",
     "lg.net": "Can\'t reach the server. Check the network and try again.",
     "lg.timeout": "The server did not answer in time. Try again.",
@@ -515,6 +516,7 @@ const I18N = {
     "lg.cancel": "取消",
     "lg.err": "邮箱或密码错误",
     "lg.expired": "登录已过期，请重新登录。",
+    "lg.needLogin": "当前登录已失效，请重新登录后再上传。",
     "lg.net": "连不上服务器，检查一下网络再试",
     "lg.timeout": "服务器一直没响应，超时了，再试一次",
     "lg.srv": "服务器返回：{msg}",
@@ -1285,8 +1287,9 @@ function isAdmin() { return !!sbSession(); }
 let sbRefreshing = null;
 async function sbEnsure() {
   const s = sbSession();
-  if (!s || !s.refresh_token) return s;
-  if (!s.expires_at || Date.now() < s.expires_at - 120000) return s;
+  if (!s) return null;
+  if (s.expires_at && Date.now() < s.expires_at - 120000) return s;
+  if (!s.refresh_token) { sbSignOut(); toast(t("lg.expired")); return null; }
   if (!sbRefreshing) {
     sbRefreshing = (async () => {
       try {
@@ -1296,7 +1299,7 @@ async function sbEnsure() {
           body: JSON.stringify({ refresh_token: s.refresh_token })
         });
         const j = await r.json();
-        if (!r.ok || !j.access_token) { sbSignOut(); return null; }
+        if (!r.ok || !j.access_token) { sbSignOut(); toast(t("lg.expired")); return null; }
         const next = { access_token: j.access_token, refresh_token: j.refresh_token || s.refresh_token, expires_at: Date.now() + (j.expires_in || 3600) * 1000 };
         writeJSON(KEY.sb, next);
         return next;
@@ -1352,7 +1355,21 @@ async function sbFetch(path, opts) {
   const s = await sbEnsure();
   if (s && s.access_token) h.Authorization = "Bearer " + s.access_token;
   o.headers = h;
+  const writing = o.method && String(o.method).toUpperCase() !== "GET";
+  if (writing && !(s && s.access_token)) {
+    sbSignOut();
+    throw new Error(t("lg.needLogin"));
+  }
   const r = await fetch(SB.url + path, o);
+  if (!r.ok && r.status < 500) {
+    const peek = await r.clone().text().catch(() => "");
+    if (/row-level security|AccessDenied|"statusCode":"40[13]"/.test(peek) && sbSession()) {
+      sbSignOut();
+      toast(t("lg.expired"));
+      setTimeout(() => { try { render(true); } catch (e) {} }, 0);
+      throw new Error(t("lg.needLogin"));
+    }
+  }
   if (r.status === 401 && sbSession()) {
     sbSignOut();
     toast(t("lg.expired"));
@@ -2221,6 +2238,8 @@ function viewNew(app, editId) {
   };
   async function uploadImage(b64, keepPath, origName) {
     if (!sbReady()) throw new Error("supabase not configured");
+    const sess = await sbEnsure();
+    if (!sess || !sess.access_token) { sbSignOut(); throw new Error(t("lg.needLogin")); }
     const wanted = safeName(origName);
     const name = keepPath || await freeName(wanted);
     if (!keepPath && name !== String(origName || "").split(/[\\/]/).pop()) toast(t("new.renamed", { name: name }));

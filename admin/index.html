@@ -58,6 +58,7 @@ button{font-family:inherit}
 .btn.blue{background:linear-gradient(140deg,var(--accent2),#3d8ff0);color:#04121f;box-shadow:0 6px 18px rgba(87,184,255,.22)}
 .btn.sm{padding:6px 12px;font-size:13px;border-radius:9px}
 .btn.danger{background:transparent;color:var(--danger);box-shadow:inset 0 0 0 1px rgba(255,107,107,.35)}
+.btn.ghost[data-off="1"]{opacity:.42;box-shadow:inset 0 0 0 1px rgba(255,255,255,.12)}
 .lang-btn{
   border:1px solid var(--line);background:transparent;color:var(--muted);cursor:pointer;
   padding:6px 11px;border-radius:9px;font-size:12.5px;font-weight:600;letter-spacing:.3px;transition:.16s;
@@ -316,7 +317,7 @@ const EGG_TITLES = [
   "看图猜地点上手实录：一段视频看懂所有操作"
 ];
 const EGG_PICK = EGG_TITLES[Math.floor(Math.random() * EGG_TITLES.length)];
-const BUILD = "2026.12.26-16";
+const BUILD = "2026.12.26-17";
 const APP_BASE = (function () {
   const p = location.pathname;
   const cut = p.replace(/\/(p|edit)\/[^/]*\/?$/, "/").replace(/\/new\/?$/, "/").replace(/\/admin\/?$/, "/");
@@ -357,7 +358,7 @@ const TILES = {
   sat: "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}"
 };
 const BLANK_TILE = "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7";
-const KEY = { puzzles: "mz_puzzles", auth: "mz_auth", solved: "mz_solved", sb: "mz_sb", lang: "mz_lang", del: "mz_del", filter: "mz_filter", sort: "mz_sort" };
+const KEY = { puzzles: "mz_puzzles", auth: "mz_auth", solved: "mz_solved", sb: "mz_sb", lang: "mz_lang", del: "mz_del", road: "mz_road", filter: "mz_filter", sort: "mz_sort" };
 
 const I18N = {
   en: {
@@ -404,6 +405,8 @@ const I18N = {
     "pz.hint": "Click the map to place your pin, then hit Check answer",
     "pz.sat": "Satellite",
     "pz.road": "Roadmap",
+    "pz.roadBtn": "Roads",
+    "pz.roadTip": "Show or hide roads and labels",
     "pz.check": "Check answer",
     "pz.reset": "Reset pin",
     "pz.coord": "Or type the coordinates: fill both boxes and the pin moves there.",
@@ -579,6 +582,8 @@ const I18N = {
     "pz.hint": "在地图上点一下你猜的位置，再点「确认答案」",
     "pz.sat": "卫星图",
     "pz.road": "路网图",
+    "pz.roadBtn": "路网",
+    "pz.roadTip": "显示或隐藏路网与地名",
     "pz.check": "确认答案",
     "pz.reset": "重新选点",
     "pz.coord": "也可以直接输经纬度：两个框都填好，针会自动钉到那里。",
@@ -1255,6 +1260,7 @@ async function createMap(host, opts) {
   let mode = "std";
   let provider = "tdt";
   let gcjOn = false;
+  let showRoad = (() => { try { return localStorage.getItem(KEY.road) !== "0"; } catch (e) { return true; } })();
   const toDisp = (lat, lng) => (gcjOn ? gcj(lat, lng) : [lat, lng]);
   const EsriTiles = L.TileLayer.extend({
     createTile(coords, done) {
@@ -1282,21 +1288,18 @@ async function createMap(host, opts) {
     }
     return l;
   };
-  const stdLayers = p => p === "tdt"
-    ? [
-        L.tileLayer(tdt("vec"), { subdomains: "01234567", maxZoom: 19, maxNativeZoom: 18, minZoom: 1, keepBuffer: 3 }),
-        L.tileLayer(tdt("cva"), { subdomains: "01234567", maxZoom: 19, maxNativeZoom: 18, minZoom: 1, keepBuffer: 3, zIndex: 2 })
-      ]
-    : [L.tileLayer(TILES.std, { subdomains: "abc", maxZoom: 19, minZoom: 3 })];
-  const satLayers = p => p === "tdt"
-    ? [
-        new EsriTiles(TILES.sat, { maxZoom: 19, minZoom: 3 }),
-        L.tileLayer(tdt("cia"), { subdomains: "01234567", maxZoom: 19, maxNativeZoom: 18, minZoom: 1, keepBuffer: 3, zIndex: 2 })
-      ]
-    : [
-        new EsriTiles(TILES.sat, { maxZoom: 19, minZoom: 3 }),
-        blend(L.tileLayer(TILES.lbl, { subdomains: "abc", maxZoom: 19, minZoom: 3, zIndex: 2 }))
-      ];
+  const baseLayers = p => mode === "sat"
+    ? [new EsriTiles(TILES.sat, { maxZoom: 19, minZoom: 3 })]
+    : p === "tdt"
+      ? [L.tileLayer(tdt("vec"), { subdomains: "01234567", maxZoom: 19, maxNativeZoom: 18, minZoom: 1, keepBuffer: 3 })]
+      : [L.tileLayer(TILES.std, { subdomains: "abc", maxZoom: 19, minZoom: 3 })];
+  const labelLayers = p => mode === "sat"
+    ? (p === "tdt"
+        ? [L.tileLayer(tdt("cia"), { subdomains: "01234567", maxZoom: 19, maxNativeZoom: 18, minZoom: 1, keepBuffer: 3, zIndex: 2 })]
+        : [blend(L.tileLayer(TILES.lbl, { subdomains: "abc", maxZoom: 19, minZoom: 3, zIndex: 2 }))])
+    : (p === "tdt"
+        ? [L.tileLayer(tdt("cva"), { subdomains: "01234567", maxZoom: 19, maxNativeZoom: 18, minZoom: 1, keepBuffer: 3, zIndex: 2 })]
+        : []);
   let tile = null;
   const dropTiles = () => {
     if (!tile) return;
@@ -1306,7 +1309,7 @@ async function createMap(host, opts) {
   const build = () => {
     gcjOn = false;
     dropTiles();
-    const list = mode === "sat" ? satLayers(provider) : stdLayers(provider);
+    const list = baseLayers(provider).concat(showRoad ? labelLayers(provider) : []);
     tile = { __layers: list };
     list.forEach(l => l.addTo(map));
   };
@@ -1350,6 +1353,13 @@ async function createMap(host, opts) {
   };
   const api = {
     raw: map,
+    roadOn: () => showRoad,
+    setRoad(v) {
+      showRoad = !!v;
+      try { localStorage.setItem(KEY.road, showRoad ? "1" : "0"); } catch (e) {}
+      build();
+    },
+    toggleRoad() { api.setRoad(!showRoad); return showRoad; },
     setMode(m) {
       if (m === mode) return;
       const c = map.getCenter();
@@ -1908,6 +1918,7 @@ function viewPuzzle(app, id) {
       '<div class="pz-right">' +
         '<div class="map-tools"><span class="hint">' + esc(solved ? t("pz.answerHint") : t("pz.hint")) + '</span>' +
         '<span class="tag ok" id="rangeTag">' + esc(t("pz.range", { r: fmtR(R) })) + '</span>' +
+        '<button class="btn ghost sm" id="btnRoad" title="' + esc(t("pz.roadTip")) + '">' + esc(t("pz.roadBtn")) + '</button>' +
         '<button class="btn ghost sm" id="btnLayer">' + esc(t("pz.sat")) + '</button></div>' +
         '<div class="map" id="map"></div>' +
         (solved
@@ -1948,6 +1959,12 @@ function viewPuzzle(app, id) {
       e.target.dataset.sat = sat ? "0" : "1";
       e.target.textContent = sat ? t("pz.sat") : t("pz.road");
     };
+    const rb = $("#btnRoad");
+    if (rb) {
+      const syncRoad = () => { rb.dataset.off = map.roadOn() ? "0" : "1"; };
+      rb.onclick = () => { map.toggleRoad(); syncRoad(); };
+      syncRoad();
+    }
   };
 
   const placeGuess = (lat, lng, pan) => {
@@ -2253,6 +2270,7 @@ function viewNew(app, editId) {
       '<div>' +
         '<div class="panel"><h3>' + esc(t("new.loc")) + '</h3>' +
           '<div class="map-tools"><span class="hint" id="pickHint">' + esc(t("new.pick")) + '</span>' +
+          '<button class="btn ghost sm" id="btnRoad" title="' + esc(t("pz.roadTip")) + '">' + esc(t("pz.roadBtn")) + '</button>' +
           '<button class="btn ghost sm" id="btnLayer">' + esc(t("pz.sat")) + '</button>' +
           '<button class="btn ghost sm" id="btnMe">' + esc(t("new.me")) + '</button></div>' +
           '<div class="map" id="map"></div>' +
@@ -2495,6 +2513,12 @@ function viewNew(app, editId) {
       e.target.dataset.sat = sat ? "0" : "1";
       e.target.textContent = sat ? t("pz.sat") : t("pz.road");
     };
+    const rb = $("#btnRoad");
+    if (rb) {
+      const syncRoad = () => { rb.dataset.off = map.roadOn() ? "0" : "1"; };
+      rb.onclick = () => { map.toggleRoad(); syncRoad(); };
+      syncRoad();
+    }
     $("#btnMe").onclick = () => {
       if (!navigator.geolocation) return toast(t("new.geoNo"));
       navigator.geolocation.getCurrentPosition(

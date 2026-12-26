@@ -316,11 +316,16 @@ const EGG_TITLES = [
   "看图猜地点上手实录：一段视频看懂所有操作"
 ];
 const EGG_PICK = EGG_TITLES[Math.floor(Math.random() * EGG_TITLES.length)];
-const BUILD = "2026.12.26-8";
+const BUILD = "2026.12.26-9";
+const APP_BASE = (function () {
+  const p = location.pathname;
+  const cut = p.replace(/\/(p|edit)\/[^/]*\/?$/, "/").replace(/\/new\/?$/, "/").replace(/\/admin\/?$/, "/");
+  return cut.charAt(cut.length - 1) === "/" ? cut : cut + "/";
+})();
 const BOOT_ADMIN = /\/admin\/?$/.test(location.pathname);
-const HOME_HREF = BOOT_ADMIN ? "../" : "./";
-const DOC_HREF = BOOT_ADMIN ? "../docs/" : "docs/";
-const ADM_HREF = BOOT_ADMIN ? "./" : "admin/";
+const HOME_HREF = APP_BASE;
+const DOC_HREF = APP_BASE + "docs/";
+const ADM_HREF = APP_BASE + "admin/";
 const TAB_TO_PARAM = { open: "unsolved", done: "solved", all: "all" };
 const PARAM_TO_TAB = { unsolved: "open", solved: "done", all: "all" };
 function tabFromQuery() {
@@ -1630,8 +1635,8 @@ function renderHeader() {
     $("#btnOut").onclick = () => {
       sbSignOut();
       toast(t("auth.bye"));
-      const q0 = new URLSearchParams(location.search);
-      if (q0.get("new") || q0.get("edit")) goUrl("");
+      const rr = parseRoute();
+      if (rr.name === "new" || rr.name === "edit") goAdmin();
       else render(true);
     };
   } else {
@@ -1687,7 +1692,7 @@ async function tryLogin() {
 function viewHome(app) {
   const solvedCount = state.puzzles.filter(p => p.solved).length;
   const cardOf = p =>
-    '<a class="card' + (p.solved ? ' done' : '') + '" href="?p=' + encodeURIComponent(p.id) + '">' +
+    '<a class="card' + (p.solved ? ' done' : '') + '" href="' + APP_BASE + 'p/' + encodeURIComponent(p.id) + '">' +
       '<div class="thumb">' +
       '<span class="badge' + (p.solved ? ' done' : '') + '">' + esc(p.solved ? t("badge.done") : t("badge.puzzle")) + '</span>' +
       '<img src="' + esc(p.img) + '" alt="" referrerpolicy="no-referrer" loading="lazy">' +
@@ -1943,7 +1948,7 @@ function viewPuzzle(app, id) {
 
 function viewAdmin(app) {
   if (!isAdmin()) {
-    if (!BOOT_ADMIN) { goUrl(""); openLogin(); return; }
+    if (!BOOT_ADMIN) { goHome(); openLogin(); return; }
     app.innerHTML = '<div class="hero"><h1 style="font-size:26px">' + esc(t("adm.title")) + '</h1>' +
       '<p>' + esc(t("adm.guest")) + '</p>' +
       '<p style="margin-top:16px"><button class="btn blue" id="admGuestLogin">' + esc(t("auth.login")) + '</button></p></div>';
@@ -1959,8 +1964,8 @@ function viewAdmin(app) {
       '<div class="acts">' +
       (p.solved ? '<span class="tag ok">' + esc(t("badge.done")) + '</span>' : '') +
       (p.solved ? '<button class="btn ghost sm" data-undo="' + esc(p.id) + '">' + esc(t("adm.reset")) + '</button>' : '') +
-      '<a class="btn ghost sm" href="?edit=' + encodeURIComponent(p.id) + '">' + esc(t("adm.edit")) + '</a>' +
-      '<a class="btn ghost sm" href="?p=' + encodeURIComponent(p.id) + '">' + esc(t("adm.preview")) + '</a>' +
+      '<a class="btn ghost sm" href="' + APP_BASE + 'edit/' + encodeURIComponent(p.id) + '">' + esc(t("adm.edit")) + '</a>' +
+      '<a class="btn ghost sm" href="' + APP_BASE + 'p/' + encodeURIComponent(p.id) + '">' + esc(t("adm.preview")) + '</a>' +
       '<button class="btn danger sm" data-del="' + esc(p.id) + '">' + esc(t("adm.delete")) + '</button>' +
       '</div>' +
     '</div>').join("");
@@ -1970,7 +1975,7 @@ function viewAdmin(app) {
     '<p>' + esc(t("adm.sub")) + '</p></div>' +
     '<div class="panel"><h3>' + esc(t("adm.list", { n: state.puzzles.length })) + '</h3>' +
       '<div class="row" style="margin-bottom:14px">' +
-        '<a class="btn" href="?new=1">' + esc(t("adm.add")) + '</a>' +
+        '<a class="btn" href="' + APP_BASE + 'new/">' + esc(t("adm.add")) + '</a>' +
         '<button class="btn ghost sm" id="btnExport">' + esc(t("adm.export")) + '</button>' +
         '<button class="btn ghost sm" id="btnImport">' + esc(t("adm.import")) + '</button>' +
         '<input type="file" id="fileImport" accept=".json,application/json" style="display:none">' +
@@ -2099,9 +2104,9 @@ function viewAdmin(app) {
 }
 
 function viewNew(app, editId) {
-  if (!isAdmin()) { goUrl(""); openLogin(); return; }
+  if (!isAdmin()) { goHome(); openLogin(); return; }
   const ed = editId ? state.puzzles.find(p => p.id === editId) : null;
-  if (editId && !ed) { goUrl(""); return; }
+  if (editId && !ed) { goAdmin(); return; }
   app.innerHTML =
     '<a class="back" href="' + ADM_HREF + '">' + esc(t("new.back")) + '</a>' +
     '<div class="hero" style="margin:10px 0 20px"><h1 style="font-size:26px">' + esc(t(ed ? "new.editTitle" : "new.title")) + '</h1>' +
@@ -2432,7 +2437,7 @@ function viewNew(app, editId) {
       await saveLocal();
       if (radiusColOk === false && radius !== RADIUS) toast(t("new.radiusNoCol"));
       toast(t("new.editOk"));
-      goUrl("");
+      goAdmin();
       return;
     }
     const p = {
@@ -2456,34 +2461,49 @@ function viewNew(app, editId) {
       if (btn) btn.disabled = false;
       return toast(t("new.okLocal", { msg: e.message }));
     }
-    goUrl("");
+    goHome();
   };
 }
 
 function parseRoute() {
+  const p = location.pathname.replace(APP_BASE, "");
   const q = new URLSearchParams(location.search);
   let r = { name: "home" };
-  const pid = q.get("p"), eid = q.get("edit");
-  if (pid) r = { name: "puzzle", id: pid };
-  else if (eid) r = { name: "edit", id: eid };
+  const seg = p.split("/").filter(Boolean);
+  const mp = p.match(/^p\/([^/]+)\/?$/);
+  const me = p.match(/^edit\/([^/]+)\/?$/);
+  if (mp) r = { name: "puzzle", id: decodeURIComponent(mp[1]) };
+  else if (me) r = { name: "edit", id: decodeURIComponent(me[1]) };
+  else if (/^new\/?$/.test(p)) r = { name: "new" };
+  else if (/^admin\/?$/.test(p)) r = { name: "admin" };
+  else if (q.get("p")) r = { name: "puzzle", id: q.get("p") };
+  else if (q.get("edit")) r = { name: "edit", id: q.get("edit") };
   else if (q.get("new")) r = { name: "new" };
-  else if (BOOT_ADMIN) r = { name: "admin" };
+  else if (BOOT_ADMIN && !seg.length) r = { name: "admin" };
+  if (!isAdmin() && (r.name === "new" || r.name === "edit")) r = { name: "admin" };
   if (BOOT_ADMIN && r.name !== "admin" && !isAdmin()) return { name: "admin" };
   return r;
 }
-function goUrl(qs) {
-  const url = location.pathname + (qs ? (qs.charAt(0) === "?" ? qs : "?" + qs) : "");
+function goHome() { goUrl(APP_BASE); }
+function goAdmin() { goUrl(APP_BASE + "admin/"); }
+function goUrl(path) {
+  let url = path || APP_BASE;
+  if (url.charAt(0) === "?") url = APP_BASE + url;
   history.pushState(null, "", url);
   render();
 }
 function migrateHash() {
   const h = location.hash || "";
-  if (h.indexOf("#/") !== 0) return;
-  let qs = "";
-  if (h.indexOf("#/p/") === 0) qs = "?p=" + encodeURIComponent(h.slice(4));
-  else if (h.indexOf("#/edit/") === 0) qs = "?edit=" + encodeURIComponent(h.slice(7));
-  else if (h.indexOf("#/new") === 0) qs = "?new=1";
-  history.replaceState(null, "", location.pathname + qs);
+  const q = new URLSearchParams(location.search);
+  let target = null;
+  if (h.indexOf("#/p/") === 0) target = APP_BASE + "p/" + encodeURIComponent(h.slice(4));
+  else if (h.indexOf("#/edit/") === 0) target = APP_BASE + "edit/" + encodeURIComponent(h.slice(7));
+  else if (h.indexOf("#/new") === 0) target = APP_BASE + "new/";
+  else if (q.get("p")) target = APP_BASE + "p/" + encodeURIComponent(q.get("p"));
+  else if (q.get("edit")) target = APP_BASE + "edit/" + encodeURIComponent(q.get("edit"));
+  else if (q.get("new")) target = APP_BASE + "new/";
+  if (!target) return;
+  history.replaceState(null, "", target);
 }
 
 function render(keepScroll) {
@@ -2511,7 +2531,7 @@ document.addEventListener("click", e => {
   if (!a) return;
   const href = a.getAttribute("href") || "";
   if (href === "./" || href === "") { e.preventDefault(); goUrl(""); return; }
-  if (href.charAt(0) !== "?") return;
+  if (href.indexOf(APP_BASE) !== 0) return;
   if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
   e.preventDefault();
   goUrl(href);
@@ -2548,6 +2568,10 @@ document.addEventListener("visibilitychange", () => { if (!document.hidden) auto
 
 (async function boot() {
   migrateHash();
+  const bb = document.querySelector(".brand-badge");
+  if (bb) bb.src = APP_BASE + "logo.svg";
+  const fav = document.querySelector('link[rel="icon"]');
+  if (fav) fav.href = APP_BASE + "logo.svg";
   document.documentElement.lang = lang === "zh" ? "zh-CN" : "en";
   try {
     const probe = await sbFetch("/rest/v1/puzzles?select=radius&limit=1");

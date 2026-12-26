@@ -316,7 +316,20 @@ const EGG_TITLES = [
   "看图猜地点上手实录：一段视频看懂所有操作"
 ];
 const EGG_PICK = EGG_TITLES[Math.floor(Math.random() * EGG_TITLES.length)];
-const BUILD = "2026.12.26-4";
+const BUILD = "2026.12.26-5";
+const TAB_TO_PARAM = { open: "unsolved", done: "solved", all: "all" };
+const PARAM_TO_TAB = { unsolved: "open", solved: "done", all: "all" };
+function tabFromQuery() {
+  const v = new URLSearchParams(location.search).get("tab");
+  return v && PARAM_TO_TAB[v] ? PARAM_TO_TAB[v] : null;
+}
+function setTabParam(f) {
+  const url = new URL(location.href);
+  const v = TAB_TO_PARAM[f] || "all";
+  if (url.searchParams.get("tab") === v) return;
+  url.searchParams.set("tab", v);
+  try { history.replaceState(null, "", url.pathname + url.search + url.hash); } catch (e) {}
+}
 const TILES = {
   std: "https://webrd0{s}.is.autonavi.com/appmaptile?lang=zh_cn&size=1&scale=1&style=8&x={x}&y={y}&z={z}",
   sat: "https://webst0{s}.is.autonavi.com/appmaptile?style=6&x={x}&y={y}&z={z}"
@@ -686,7 +699,7 @@ function t(key, vars) {
 const $ = (s, r) => (r || document).querySelector(s);
 const $$ = (s, r) => Array.from((r || document).querySelectorAll(s));
 
-const state = { puzzles: [], map: null, solved: readJSON(KEY.solved, {}), remoteOk: false, lastErr: "", route: "home", del: readJSON(KEY.del, []), filter: localStorage.getItem(KEY.filter) || "open", q: "", sort: localStorage.getItem(KEY.sort) || "new" };
+const state = { puzzles: [], map: null, solved: readJSON(KEY.solved, {}), remoteOk: false, lastErr: "", route: "home", del: readJSON(KEY.del, []), filter: tabFromQuery() || localStorage.getItem(KEY.filter) || "open", q: "", sort: localStorage.getItem(KEY.sort) || "new" };
 
 function readJSON(k, def) {
   try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : def; } catch (e) { return def; }
@@ -1731,6 +1744,7 @@ function viewHome(app) {
     b.onclick = () => {
       state.filter = b.dataset.filter;
       localStorage.setItem(KEY.filter, state.filter);
+      setTabParam(state.filter);
       app.querySelectorAll(".filter-btn").forEach(x => x.classList.toggle("on", x.dataset.filter === state.filter));
       paint();
     };

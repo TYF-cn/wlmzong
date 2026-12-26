@@ -316,7 +316,7 @@ const EGG_TITLES = [
   "看图猜地点上手实录：一段视频看懂所有操作"
 ];
 const EGG_PICK = EGG_TITLES[Math.floor(Math.random() * EGG_TITLES.length)];
-const BUILD = "2026.12.26-15";
+const BUILD = "2026.12.26-16";
 const APP_BASE = (function () {
   const p = location.pathname;
   const cut = p.replace(/\/(p|edit)\/[^/]*\/?$/, "/").replace(/\/new\/?$/, "/").replace(/\/admin\/?$/, "/");
@@ -349,12 +349,11 @@ function setTabParam(f) {
   url.searchParams.set("tab", v);
   try { history.replaceState(null, "", url.pathname + url.search + url.hash); } catch (e) {}
 }
+const TDT_TK = "ee66cbe8a593f32b602f7a28d8024b00";
+const tdt = layer => "https://t{s}.tianditu.gov.cn/" + layer + "_w/wmts?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&LAYER=" + layer + "&STYLE=default&TILEMATRIXSET=w&FORMAT=tiles&TILEMATRIX={z}&TILEROW={y}&TILECOL={x}&tk=" + TDT_TK;
 const TILES = {
   std: "https://{s}.tile.openstreetmap.de/{z}/{x}/{y}.png",
   lbl: "https://{s}.tile.openstreetmap.de/{z}/{x}/{y}.png",
-  amapStd: "https://webrd0{s}.is.autonavi.com/appmaptile?lang=zh_cn&size=1&scale=1&style=8&x={x}&y={y}&z={z}",
-  amapSat: "https://webst0{s}.is.autonavi.com/appmaptile?style=6&x={x}&y={y}&z={z}",
-  amapLbl: "https://webst0{s}.is.autonavi.com/appmaptile?style=8&x={x}&y={y}&z={z}",
   sat: "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}"
 };
 const BLANK_TILE = "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7";
@@ -1254,39 +1253,9 @@ async function createMap(host, opts) {
   const layers = {};
   const specs = {};
   let mode = "std";
-  let provider = "osm";
+  let provider = "tdt";
   let gcjOn = false;
   const toDisp = (lat, lng) => (gcjOn ? gcj(lat, lng) : [lat, lng]);
-  const ShiftTiles = L.TileLayer.extend({
-    _getTilePos(coords) {
-      const size = this.getTileSize();
-      const base = L.TileLayer.prototype._getTilePos.call(this, coords);
-      const z = this._tileZoom;
-      const crs = map.options.crs;
-      const world = coords.scaleBy(size);
-      const centre = world.add(size.divideBy(2));
-      const g = crs.pointToLatLng(centre, z);
-      if (!g) return base;
-      const w = gcjToWgs(g.lat, g.lng);
-      const d = crs.latLngToPoint(L.latLng(w[0], w[1]), z).subtract(centre);
-      return base.add(d);
-    },
-    _pxBoundsToTileRange(b) {
-      const r = L.TileLayer.prototype._pxBoundsToTileRange.call(this, b);
-      const size = this.getTileSize().x || 256;
-      let pad = 1;
-      try {
-        const z = this._tileZoom;
-        const crs = map.options.crs;
-        const c = map.getCenter();
-        const p0 = crs.latLngToPoint(c, z);
-        const w = gcjToWgs(c.lat, c.lng);
-        const p1 = crs.latLngToPoint(L.latLng(w[0], w[1]), z);
-        pad = Math.min(7, Math.ceil(Math.max(Math.abs(p1.x - p0.x), Math.abs(p1.y - p0.y)) / size) + 1);
-      } catch (e) { pad = 1; }
-      return L.bounds(r.min.subtract([pad, pad]), r.max.add([pad, pad]));
-    }
-  });
   const EsriTiles = L.TileLayer.extend({
     createTile(coords, done) {
       const img = document.createElement("img");
@@ -1313,50 +1282,33 @@ async function createMap(host, opts) {
     }
     return l;
   };
-  const stdTile = p => p === "amap"
-    ? new ShiftTiles(TILES.amapStd, { subdomains: "1234", maxZoom: 19, maxNativeZoom: 18, minZoom: 3, keepBuffer: 3 })
-    : L.tileLayer(TILES.std, { subdomains: "abc", maxZoom: 19, minZoom: 3 });
-  const satLayers = p => p === "amap"
+  const stdLayers = p => p === "tdt"
     ? [
-        new ShiftTiles(TILES.amapSat, { subdomains: "1234", maxZoom: 19, maxNativeZoom: 18, minZoom: 3, keepBuffer: 3 }),
+        L.tileLayer(tdt("vec"), { subdomains: "01234567", maxZoom: 19, maxNativeZoom: 18, minZoom: 1, keepBuffer: 3 }),
+        L.tileLayer(tdt("cva"), { subdomains: "01234567", maxZoom: 19, maxNativeZoom: 18, minZoom: 1, keepBuffer: 3, zIndex: 2 })
+      ]
+    : [L.tileLayer(TILES.std, { subdomains: "abc", maxZoom: 19, minZoom: 3 })];
+  const satLayers = p => p === "tdt"
+    ? [
         new EsriTiles(TILES.sat, { maxZoom: 19, minZoom: 3 }),
-        new ShiftTiles(TILES.amapLbl, { subdomains: "1234", maxZoom: 19, maxNativeZoom: 18, minZoom: 3, keepBuffer: 3 })
+        L.tileLayer(tdt("cia"), { subdomains: "01234567", maxZoom: 19, maxNativeZoom: 18, minZoom: 1, keepBuffer: 3, zIndex: 2 })
       ]
     : [
         new EsriTiles(TILES.sat, { maxZoom: 19, minZoom: 3 }),
-        L.tileLayer(TILES.lbl, { subdomains: "abc", maxZoom: 19, minZoom: 3 })
+        blend(L.tileLayer(TILES.lbl, { subdomains: "abc", maxZoom: 19, minZoom: 3, zIndex: 2 }))
       ];
   let tile = null;
-  let osmFails = 0;
-  const onOsmError = () => {
-    osmFails++;
-    if (osmFails >= 12 && provider === "osm") {
-      provider = "amap";
-      build();
-      applyOffsets();
-    }
-  };
   const dropTiles = () => {
     if (!tile) return;
-    if (tile.__sat) tile.__sat.forEach(l => map.removeLayer(l));
-    else map.removeLayer(tile);
+    tile.__layers.forEach(l => map.removeLayer(l));
     tile = null;
   };
   const build = () => {
-    gcjOn = provider === "amap";
+    gcjOn = false;
     dropTiles();
-    if (mode === "sat") {
-      tile = { __sat: satLayers(provider) };
-      tile.__sat.forEach(l => l.addTo(map));
-      if (provider === "osm" && tile.__sat[1]) {
-        blend(tile.__sat[1]);
-        tile.__sat[1].on("tileerror", onOsmError);
-      }
-    } else {
-      tile = stdTile(provider);
-      tile.addTo(map);
-      if (provider === "osm") tile.on("tileerror", onOsmError);
-    }
+    const list = mode === "sat" ? satLayers(provider) : stdLayers(provider);
+    tile = { __layers: list };
+    list.forEach(l => l.addTo(map));
   };
 
   const applyOffsets = () => {
@@ -1375,23 +1327,22 @@ async function createMap(host, opts) {
     });
   };
   build();
-  (async () => {
-    let bad = false;
-    try {
-      const ctl = new AbortController();
-      const timer = setTimeout(() => ctl.abort(), 5000);
-      const u = TILES.std.replace("{s}", "a").replace("{z}", 4).replace("{x}", 12).replace("{y}", 6);
-      const r = await fetch(u, { signal: ctl.signal, mode: "cors" });
-      clearTimeout(timer);
-      bad = !r.ok;
-    } catch (e) {
-      bad = true;
-    }
-    if (bad && provider === "osm") {
-      provider = "amap";
-      build();
-      applyOffsets();
-    }
+  (() => {
+    const img = new Image();
+    let done = false;
+    const fin = ok => {
+      if (done) return;
+      done = true;
+      if (!ok && provider === "tdt") {
+        provider = "osm";
+        build();
+        applyOffsets();
+      }
+    };
+    img.onload = () => fin(true);
+    img.onerror = () => fin(false);
+    setTimeout(() => fin(false), 6000);
+    img.src = tdt("vec").replace("{s}", "0").replace("{z}", 4).replace("{x}", 12).replace("{y}", 6);
   })();
 
   const safeInvalidate = () => {

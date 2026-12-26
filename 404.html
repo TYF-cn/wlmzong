@@ -316,7 +316,7 @@ const EGG_TITLES = [
   "看图猜地点上手实录：一段视频看懂所有操作"
 ];
 const EGG_PICK = EGG_TITLES[Math.floor(Math.random() * EGG_TITLES.length)];
-const BUILD = "2026.12.26-14";
+const BUILD = "2026.12.26-15";
 const APP_BASE = (function () {
   const p = location.pathname;
   const cut = p.replace(/\/(p|edit)\/[^/]*\/?$/, "/").replace(/\/new\/?$/, "/").replace(/\/admin\/?$/, "/");
@@ -2690,6 +2690,8 @@ document.addEventListener("click", e => {
   const href = a.getAttribute("href") || "";
   if (href === "./" || href === "") { e.preventDefault(); goUrl(""); return; }
   if (href.indexOf(APP_BASE) !== 0) return;
+  const full = href.slice(APP_BASE.length);
+  if (full.indexOf("docs/") === 0 || full.indexOf("admin/") === 0) return;
   if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
   e.preventDefault();
   goUrl(href);

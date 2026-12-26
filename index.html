@@ -2244,8 +2244,9 @@ function viewNew(app, editId) {
     const sess = await sbEnsure();
     if (!sess || !sess.access_token) { sbSignOut(); throw new Error(t("lg.needLogin")); }
     const wanted = safeName(origName);
-    const name = keepPath || await freeName(wanted);
-    if (!keepPath && name !== String(origName || "").split(/[\\/]/).pop()) toast(t("new.renamed", { name: name }));
+    const reuse = keepPath && keepPath === wanted;
+    const name = reuse ? keepPath : await freeName(wanted);
+    if (!reuse && name !== String(origName || "").split(/[\\/]/).pop()) toast(t("new.renamed", { name: name }));
     const bin = atob(b64);
     const bytes = new Uint8Array(bin.length);
     for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
@@ -2343,8 +2344,10 @@ function viewNew(app, editId) {
     if (mode === "file") {
       if (!picked) return toast(t("new.needFile"));
       toast(t("new.uploading"));
-      try { img = await uploadImage(picked.b64, ed ? sbPathOf(ed.img) : null, picked.name); }
+      const oldPath = ed ? sbPathOf(ed.img) : null;
+      try { img = await uploadImage(picked.b64, oldPath, picked.name); }
       catch (e) { return toast(t("new.uploadFail", { msg: e.message })); }
+      if (oldPath && sbPathOf(img) !== oldPath) deleteStorageObject(ed.img).catch(() => {});
     }
     if (!img) return toast(t("new.needImg"));
     if (!point) return toast(t("new.needPoint"));

@@ -316,7 +316,7 @@ const EGG_TITLES = [
   "看图猜地点上手实录：一段视频看懂所有操作"
 ];
 const EGG_PICK = EGG_TITLES[Math.floor(Math.random() * EGG_TITLES.length)];
-const BUILD = "2026.12.26-11";
+const BUILD = "2026.12.26-12";
 const APP_BASE = (function () {
   const p = location.pathname;
   const cut = p.replace(/\/(p|edit)\/[^/]*\/?$/, "/").replace(/\/new\/?$/, "/").replace(/\/admin\/?$/, "/");
@@ -1270,7 +1270,18 @@ async function createMap(host, opts) {
     },
     _pxBoundsToTileRange(b) {
       const r = L.TileLayer.prototype._pxBoundsToTileRange.call(this, b);
-      return L.bounds(r.min.subtract([1, 1]), r.max.add([1, 1]));
+      const size = this.getTileSize().x || 256;
+      let pad = 1;
+      try {
+        const z = this._tileZoom;
+        const crs = map.options.crs;
+        const c = map.getCenter();
+        const p0 = crs.latLngToPoint(c, z);
+        const w = gcjToWgs(c.lat, c.lng);
+        const p1 = crs.latLngToPoint(L.latLng(w[0], w[1]), z);
+        pad = Math.min(7, Math.ceil(Math.max(Math.abs(p1.x - p0.x), Math.abs(p1.y - p0.y)) / size) + 1);
+      } catch (e) { pad = 1; }
+      return L.bounds(r.min.subtract([pad, pad]), r.max.add([pad, pad]));
     }
   });
   const EsriTiles = L.TileLayer.extend({
@@ -1293,9 +1304,9 @@ async function createMap(host, opts) {
   });
   const stdTile = () => L.tileLayer(TILES.std, { subdomains: "1234", maxZoom: 18, minZoom: 3 });
   const satLayers = m => {
-    const gsat = new ShiftTiles(TILES.gsat, { subdomains: "1234", maxZoom: 19, maxNativeZoom: 18, minZoom: 3 });
+    const gsat = new ShiftTiles(TILES.gsat, { subdomains: "1234", maxZoom: 19, maxNativeZoom: 18, minZoom: 3, keepBuffer: 3 });
     const esri = new EsriTiles(TILES.sat, { maxZoom: 19, minZoom: 3 });
-    const lbl = new ShiftTiles(TILES.lbl, { subdomains: "1234", maxZoom: 19, maxNativeZoom: 18, minZoom: 3 });
+    const lbl = new ShiftTiles(TILES.lbl, { subdomains: "1234", maxZoom: 19, maxNativeZoom: 18, minZoom: 3, keepBuffer: 3 });
     return [gsat, esri, lbl];
   };
   let tile = stdTile().addTo(map);

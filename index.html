@@ -316,7 +316,7 @@ const EGG_TITLES = [
   "看图猜地点上手实录：一段视频看懂所有操作"
 ];
 const EGG_PICK = EGG_TITLES[Math.floor(Math.random() * EGG_TITLES.length)];
-const BUILD = "2026.12.26-10";
+const BUILD = "2026.12.26-11";
 const APP_BASE = (function () {
   const p = location.pathname;
   const cut = p.replace(/\/(p|edit)\/[^/]*\/?$/, "/").replace(/\/new\/?$/, "/").replace(/\/admin\/?$/, "/");
@@ -351,8 +351,11 @@ function setTabParam(f) {
 }
 const TILES = {
   std: "https://webrd0{s}.is.autonavi.com/appmaptile?lang=zh_cn&size=1&scale=1&style=8&x={x}&y={y}&z={z}",
+  gsat: "https://webst0{s}.is.autonavi.com/appmaptile?style=6&x={x}&y={y}&z={z}",
+  lbl: "https://webst0{s}.is.autonavi.com/appmaptile?style=8&x={x}&y={y}&z={z}",
   sat: "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}"
 };
+const BLANK_TILE = "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7";
 const KEY = { puzzles: "mz_puzzles", auth: "mz_auth", solved: "mz_solved", sb: "mz_sb", lang: "mz_lang", del: "mz_del", filter: "mz_filter", sort: "mz_sort" };
 
 const I18N = {
@@ -1251,10 +1254,55 @@ async function createMap(host, opts) {
   let mode = "std";
   let gcjOn = true;
   const toDisp = (lat, lng) => gcjOn ? gcj(lat, lng) : [lat, lng];
-  const tileLayer = m => m === "sat"
-    ? L.tileLayer(TILES.sat, { maxZoom: 19, minZoom: 3 })
-    : L.tileLayer(TILES.std, { subdomains: "1234", maxZoom: 18, minZoom: 3 });
-  let tile = tileLayer(mode).addTo(map);
+  const ShiftTiles = L.TileLayer.extend({
+    _getTilePos(coords) {
+      const size = this.getTileSize();
+      const base = L.TileLayer.prototype._getTilePos.call(this, coords);
+      const z = this._tileZoom;
+      const crs = map.options.crs;
+      const world = coords.scaleBy(size);
+      const centre = world.add(size.divideBy(2));
+      const g = crs.pointToLatLng(centre, z);
+      if (!g) return base;
+      const w = gcjToWgs(g.lat, g.lng);
+      const d = crs.latLngToPoint(L.latLng(w[0], w[1]), z).subtract(centre);
+      return base.add(d);
+    },
+    _pxBoundsToTileRange(b) {
+      const r = L.TileLayer.prototype._pxBoundsToTileRange.call(this, b);
+      return L.bounds(r.min.subtract([1, 1]), r.max.add([1, 1]));
+    }
+  });
+  const EsriTiles = L.TileLayer.extend({
+    createTile(coords, done) {
+      const img = document.createElement("img");
+      img.alt = "";
+      img.decoding = "async";
+      const url = L.Util.template(this._url, { z: coords.z, x: coords.x, y: coords.y, s: this._getSubdomain(coords) });
+      const finish = src => { img.onload = () => done(null, img); img.onerror = () => done(null, img); img.src = src; };
+      fetch(url, { mode: "cors" }).then(r => (r.ok ? r.blob() : null)).then(b => {
+        if (b && b.size > 3000) {
+          const u = URL.createObjectURL(b);
+          img.onload = () => { URL.revokeObjectURL(u); done(null, img); };
+          img.onerror = () => done(null, img);
+          img.src = u;
+        } else finish(BLANK_TILE);
+      }).catch(() => finish(BLANK_TILE));
+      return img;
+    }
+  });
+  const stdTile = () => L.tileLayer(TILES.std, { subdomains: "1234", maxZoom: 18, minZoom: 3 });
+  const satLayers = m => {
+    const gsat = new ShiftTiles(TILES.gsat, { subdomains: "1234", maxZoom: 19, maxNativeZoom: 18, minZoom: 3 });
+    const esri = new EsriTiles(TILES.sat, { maxZoom: 19, minZoom: 3 });
+    const lbl = new ShiftTiles(TILES.lbl, { subdomains: "1234", maxZoom: 19, maxNativeZoom: 18, minZoom: 3 });
+    return [gsat, esri, lbl];
+  };
+  let tile = stdTile().addTo(map);
+  const dropTiles = () => {
+    if (tile && tile.__sat) tile.__sat.forEach(l => map.removeLayer(l));
+    else if (tile) map.removeLayer(tile);
+  };
 
   const safeInvalidate = () => {
     try { if (map._loaded && map.getContainer() && document.body.contains(map.getContainer())) map.invalidateSize(); } catch (e) {}
@@ -1267,8 +1315,10 @@ async function createMap(host, opts) {
       const w = gcjOn ? gcjToWgs(c.lat, c.lng) : [c.lat, c.lng];
       const z = map.getZoom();
       mode = m;
-      map.removeLayer(tile);
-      tile = tileLayer(m).addTo(map);
+      dropTiles();
+      tile = m === "sat" ? { __sat: satLayers() } : stdTile();
+      if (tile.__sat) tile.__sat.forEach(l => l.addTo(map));
+      else tile.addTo(map);
       gcjOn = m === "std";
       const g = toDisp(w[0], w[1]);
       map.setView([g[0], g[1]], z, { animate: false });

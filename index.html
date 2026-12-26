@@ -58,7 +58,6 @@ button{font-family:inherit}
 .btn.blue{background:linear-gradient(140deg,var(--accent2),#3d8ff0);color:#04121f;box-shadow:0 6px 18px rgba(87,184,255,.22)}
 .btn.sm{padding:6px 12px;font-size:13px;border-radius:9px}
 .btn.danger{background:transparent;color:var(--danger);box-shadow:inset 0 0 0 1px rgba(255,107,107,.35)}
-.btn.ghost[data-off="1"]{opacity:.42;box-shadow:inset 0 0 0 1px rgba(255,255,255,.12)}
 .lang-btn{
   border:1px solid var(--line);background:transparent;color:var(--muted);cursor:pointer;
   padding:6px 11px;border-radius:9px;font-size:12.5px;font-weight:600;letter-spacing:.3px;transition:.16s;
@@ -317,7 +316,7 @@ const EGG_TITLES = [
   "看图猜地点上手实录：一段视频看懂所有操作"
 ];
 const EGG_PICK = EGG_TITLES[Math.floor(Math.random() * EGG_TITLES.length)];
-const BUILD = "2026.12.26-17";
+const BUILD = "2026.12.26-18";
 const APP_BASE = (function () {
   const p = location.pathname;
   const cut = p.replace(/\/(p|edit)\/[^/]*\/?$/, "/").replace(/\/new\/?$/, "/").replace(/\/admin\/?$/, "/");
@@ -405,7 +404,8 @@ const I18N = {
     "pz.hint": "Click the map to place your pin, then hit Check answer",
     "pz.sat": "Satellite",
     "pz.road": "Roadmap",
-    "pz.roadBtn": "Roads",
+    "pz.roadOff": "Hide roads",
+    "pz.roadOn": "Show roads",
     "pz.roadTip": "Show or hide roads and labels",
     "pz.check": "Check answer",
     "pz.reset": "Reset pin",
@@ -582,7 +582,8 @@ const I18N = {
     "pz.hint": "在地图上点一下你猜的位置，再点「确认答案」",
     "pz.sat": "卫星图",
     "pz.road": "路网图",
-    "pz.roadBtn": "路网",
+    "pz.roadOff": "关闭路网",
+    "pz.roadOn": "打开路网",
     "pz.roadTip": "显示或隐藏路网与地名",
     "pz.check": "确认答案",
     "pz.reset": "重新选点",
@@ -1918,7 +1919,7 @@ function viewPuzzle(app, id) {
       '<div class="pz-right">' +
         '<div class="map-tools"><span class="hint">' + esc(solved ? t("pz.answerHint") : t("pz.hint")) + '</span>' +
         '<span class="tag ok" id="rangeTag">' + esc(t("pz.range", { r: fmtR(R) })) + '</span>' +
-        '<button class="btn ghost sm" id="btnRoad" title="' + esc(t("pz.roadTip")) + '">' + esc(t("pz.roadBtn")) + '</button>' +
+        '<button class="btn ghost sm" id="btnRoad" title="' + esc(t("pz.roadTip")) + '">' + esc(t("pz.roadOff")) + '</button>' +
         '<button class="btn ghost sm" id="btnLayer">' + esc(t("pz.sat")) + '</button></div>' +
         '<div class="map" id="map"></div>' +
         (solved
@@ -1961,7 +1962,7 @@ function viewPuzzle(app, id) {
     };
     const rb = $("#btnRoad");
     if (rb) {
-      const syncRoad = () => { rb.dataset.off = map.roadOn() ? "0" : "1"; };
+      const syncRoad = () => { rb.textContent = map.roadOn() ? t("pz.roadOff") : t("pz.roadOn"); };
       rb.onclick = () => { map.toggleRoad(); syncRoad(); };
       syncRoad();
     }
@@ -2270,7 +2271,7 @@ function viewNew(app, editId) {
       '<div>' +
         '<div class="panel"><h3>' + esc(t("new.loc")) + '</h3>' +
           '<div class="map-tools"><span class="hint" id="pickHint">' + esc(t("new.pick")) + '</span>' +
-          '<button class="btn ghost sm" id="btnRoad" title="' + esc(t("pz.roadTip")) + '">' + esc(t("pz.roadBtn")) + '</button>' +
+          '<button class="btn ghost sm" id="btnRoad" title="' + esc(t("pz.roadTip")) + '">' + esc(t("pz.roadOff")) + '</button>' +
           '<button class="btn ghost sm" id="btnLayer">' + esc(t("pz.sat")) + '</button>' +
           '<button class="btn ghost sm" id="btnMe">' + esc(t("new.me")) + '</button></div>' +
           '<div class="map" id="map"></div>' +
@@ -2515,7 +2516,7 @@ function viewNew(app, editId) {
     };
     const rb = $("#btnRoad");
     if (rb) {
-      const syncRoad = () => { rb.dataset.off = map.roadOn() ? "0" : "1"; };
+      const syncRoad = () => { rb.textContent = map.roadOn() ? t("pz.roadOff") : t("pz.roadOn"); };
       rb.onclick = () => { map.toggleRoad(); syncRoad(); };
       syncRoad();
     }

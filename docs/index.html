@@ -438,12 +438,12 @@ function render() {
   document.getElementById("nav").innerHTML =
     '<a href="../" data-nav="home">' + esc(d.navHome) + '</a>' +
     '<a href="./" class="on" data-nav="doc">' + esc(d.navDoc) + '</a>' +
-    (adm ? '<a href="../#/admin" data-nav="admin">' + esc(d.navAdmin) + '</a>' : '');
+    (adm ? '<a href="../admin/" data-nav="admin">' + esc(d.navAdmin) + '</a>' : '');
   document.getElementById("actions").innerHTML =
     '<button class="lang-btn" id="btnLang">' + (lang === "zh" ? "EN" : "中文") + '</button>' +
     (adm
       ? '<span class="tag-ok">' + esc(d.loggedIn) + '</span><button class="btn-sm" id="btnOut">' + esc(d.logout) + '</button>'
-      : '<a class="btn-sm blue" href="../#/admin" style="display:grid;place-items:center">' + esc(d.login) + '</a>');
+      : '<a class="btn-sm blue" href="../admin/" style="display:grid;place-items:center">' + esc(d.login) + '</a>');
   document.getElementById("btnLang").onclick = () => { lang = lang === "zh" ? "en" : "zh"; localStorage.setItem(K, lang); render(); };
   const outBtn = document.getElementById("btnOut");
   if (outBtn) outBtn.onclick = () => { localStorage.removeItem("mz_sb"); render(); };

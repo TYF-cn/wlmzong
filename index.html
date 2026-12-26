@@ -316,7 +316,7 @@ const EGG_TITLES = [
   "看图猜地点上手实录：一段视频看懂所有操作"
 ];
 const EGG_PICK = EGG_TITLES[Math.floor(Math.random() * EGG_TITLES.length)];
-const BUILD = "2026.12.26-13";
+const BUILD = "2026.12.26-14";
 const APP_BASE = (function () {
   const p = location.pathname;
   const cut = p.replace(/\/(p|edit)\/[^/]*\/?$/, "/").replace(/\/new\/?$/, "/").replace(/\/admin\/?$/, "/");
@@ -1309,6 +1309,7 @@ async function createMap(host, opts) {
     const el = l.getContainer();
     if (el) {
       el.style.mixBlendMode = "multiply";
+      el.style.filter = "contrast(1.5)";
     }
     return l;
   };
@@ -1329,7 +1330,7 @@ async function createMap(host, opts) {
   let osmFails = 0;
   const onOsmError = () => {
     osmFails++;
-    if (osmFails >= 3 && provider === "osm") {
+    if (osmFails >= 12 && provider === "osm") {
       provider = "amap";
       build();
       applyOffsets();
@@ -1374,6 +1375,24 @@ async function createMap(host, opts) {
     });
   };
   build();
+  (async () => {
+    let bad = false;
+    try {
+      const ctl = new AbortController();
+      const timer = setTimeout(() => ctl.abort(), 5000);
+      const u = TILES.std.replace("{s}", "a").replace("{z}", 4).replace("{x}", 12).replace("{y}", 6);
+      const r = await fetch(u, { signal: ctl.signal, mode: "cors" });
+      clearTimeout(timer);
+      bad = !r.ok;
+    } catch (e) {
+      bad = true;
+    }
+    if (bad && provider === "osm") {
+      provider = "amap";
+      build();
+      applyOffsets();
+    }
+  })();
 
   const safeInvalidate = () => {
     try { if (map._loaded && map.getContainer() && document.body.contains(map.getContainer())) map.invalidateSize(); } catch (e) {}

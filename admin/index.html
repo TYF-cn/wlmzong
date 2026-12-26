@@ -275,7 +275,7 @@ img.zoomable{cursor:zoom-in}
 </head>
 <body>
 <header class="topbar">
-  <a class="brand" href="#/"><img class="brand-badge" src="../logo.svg" alt="" width="32" height="32"><span class="brand-name">Mizong</span></a>
+  <a class="brand" href="./"><img class="brand-badge" src="../logo.svg" alt="" width="32" height="32"><span class="brand-name">Mizong</span></a>
   <nav class="nav" id="nav"></nav>
   <div class="actions" id="actions"></div>
 </header>
@@ -316,9 +316,9 @@ const EGG_TITLES = [
   "看图猜地点上手实录：一段视频看懂所有操作"
 ];
 const EGG_PICK = EGG_TITLES[Math.floor(Math.random() * EGG_TITLES.length)];
-const BUILD = "2026.12.26-7";
+const BUILD = "2026.12.26-8";
 const BOOT_ADMIN = /\/admin\/?$/.test(location.pathname);
-const HOME_HREF = BOOT_ADMIN ? "../" : "#/";
+const HOME_HREF = BOOT_ADMIN ? "../" : "./";
 const DOC_HREF = BOOT_ADMIN ? "../docs/" : "docs/";
 const ADM_HREF = BOOT_ADMIN ? "./" : "admin/";
 const TAB_TO_PARAM = { open: "unsolved", done: "solved", all: "all" };
@@ -1630,7 +1630,8 @@ function renderHeader() {
     $("#btnOut").onclick = () => {
       sbSignOut();
       toast(t("auth.bye"));
-      if (location.hash.indexOf("#/admin") === 0 || location.hash.indexOf("#/new") === 0) location.hash = "#/";
+      const q0 = new URLSearchParams(location.search);
+      if (q0.get("new") || q0.get("edit")) goUrl("");
       else render(true);
     };
   } else {
@@ -1686,7 +1687,7 @@ async function tryLogin() {
 function viewHome(app) {
   const solvedCount = state.puzzles.filter(p => p.solved).length;
   const cardOf = p =>
-    '<a class="card' + (p.solved ? ' done' : '') + '" href="#/p/' + encodeURIComponent(p.id) + '">' +
+    '<a class="card' + (p.solved ? ' done' : '') + '" href="?p=' + encodeURIComponent(p.id) + '">' +
       '<div class="thumb">' +
       '<span class="badge' + (p.solved ? ' done' : '') + '">' + esc(p.solved ? t("badge.done") : t("badge.puzzle")) + '</span>' +
       '<img src="' + esc(p.img) + '" alt="" referrerpolicy="no-referrer" loading="lazy">' +
@@ -1783,7 +1784,7 @@ function viewHome(app) {
 function viewPuzzle(app, id) {
   const p = state.puzzles.find(x => x.id === id);
   if (!p) {
-    app.innerHTML = '<div class="empty">' + esc(t("pz.gone")) + '<br><a class="back" href="#/">' + esc(t("pz.back")) + '</a></div>';
+    app.innerHTML = '<div class="empty">' + esc(t("pz.gone")) + '<br><a class="back" href="' + HOME_HREF + '">' + esc(t("pz.back")) + '</a></div>';
     return;
   }
   const solved = !!p.solved;
@@ -1791,7 +1792,7 @@ function viewPuzzle(app, id) {
   app.innerHTML =
     '<div class="pz">' +
       '<div class="pz-left">' +
-        '<a class="back" href="#/">' + esc(t("pz.back")) + '</a>' +
+        '<a class="back" href="' + HOME_HREF + '">' + esc(t("pz.back")) + '</a>' +
         '<div class="shot-wrap"><img class="shot" id="shot" src="' + esc(p.img) + '" alt="" referrerpolicy="no-referrer" decoding="async"></div>' +
         '<div class="pz-meta"><div class="pz-title">' + esc(puzzleTitle(p)) + '</div>' +
         (p.note ? '<p class="pz-note">' + esc(p.note) + '</p>' : '') + '</div>' +
@@ -1942,7 +1943,7 @@ function viewPuzzle(app, id) {
 
 function viewAdmin(app) {
   if (!isAdmin()) {
-    if (!BOOT_ADMIN) { location.hash = "#/"; openLogin(); return; }
+    if (!BOOT_ADMIN) { goUrl(""); openLogin(); return; }
     app.innerHTML = '<div class="hero"><h1 style="font-size:26px">' + esc(t("adm.title")) + '</h1>' +
       '<p>' + esc(t("adm.guest")) + '</p>' +
       '<p style="margin-top:16px"><button class="btn blue" id="admGuestLogin">' + esc(t("auth.login")) + '</button></p></div>';
@@ -1958,8 +1959,8 @@ function viewAdmin(app) {
       '<div class="acts">' +
       (p.solved ? '<span class="tag ok">' + esc(t("badge.done")) + '</span>' : '') +
       (p.solved ? '<button class="btn ghost sm" data-undo="' + esc(p.id) + '">' + esc(t("adm.reset")) + '</button>' : '') +
-      '<a class="btn ghost sm" href="#/edit/' + encodeURIComponent(p.id) + '">' + esc(t("adm.edit")) + '</a>' +
-      '<a class="btn ghost sm" href="#/p/' + encodeURIComponent(p.id) + '">' + esc(t("adm.preview")) + '</a>' +
+      '<a class="btn ghost sm" href="?edit=' + encodeURIComponent(p.id) + '">' + esc(t("adm.edit")) + '</a>' +
+      '<a class="btn ghost sm" href="?p=' + encodeURIComponent(p.id) + '">' + esc(t("adm.preview")) + '</a>' +
       '<button class="btn danger sm" data-del="' + esc(p.id) + '">' + esc(t("adm.delete")) + '</button>' +
       '</div>' +
     '</div>').join("");
@@ -1969,7 +1970,7 @@ function viewAdmin(app) {
     '<p>' + esc(t("adm.sub")) + '</p></div>' +
     '<div class="panel"><h3>' + esc(t("adm.list", { n: state.puzzles.length })) + '</h3>' +
       '<div class="row" style="margin-bottom:14px">' +
-        '<a class="btn" href="#/new">' + esc(t("adm.add")) + '</a>' +
+        '<a class="btn" href="?new=1">' + esc(t("adm.add")) + '</a>' +
         '<button class="btn ghost sm" id="btnExport">' + esc(t("adm.export")) + '</button>' +
         '<button class="btn ghost sm" id="btnImport">' + esc(t("adm.import")) + '</button>' +
         '<input type="file" id="fileImport" accept=".json,application/json" style="display:none">' +
@@ -2098,11 +2099,11 @@ function viewAdmin(app) {
 }
 
 function viewNew(app, editId) {
-  if (!isAdmin()) { location.hash = "#/"; openLogin(); return; }
+  if (!isAdmin()) { goUrl(""); openLogin(); return; }
   const ed = editId ? state.puzzles.find(p => p.id === editId) : null;
-  if (editId && !ed) { location.hash = "#/admin"; return; }
+  if (editId && !ed) { goUrl(""); return; }
   app.innerHTML =
-    '<a class="back" href="#/admin">' + esc(t("new.back")) + '</a>' +
+    '<a class="back" href="' + ADM_HREF + '">' + esc(t("new.back")) + '</a>' +
     '<div class="hero" style="margin:10px 0 20px"><h1 style="font-size:26px">' + esc(t(ed ? "new.editTitle" : "new.title")) + '</h1>' +
     '<p>' + esc(t(ed ? "new.editSub" : "new.sub")) + '</p></div>' +
     '<div class="pz">' +
@@ -2157,7 +2158,7 @@ function viewNew(app, editId) {
             '<p class="tip" id="radTip"></p>' +
           '</div>' +
           '<div class="pz-actions"><button class="btn" id="btnPublish" style="flex:1">' + esc(t(ed ? "new.save" : "new.publish")) + '</button>' +
-          '<a class="btn ghost sm" href="#/admin">' + esc(t("new.cancel")) + '</a></div>' +
+          '<a class="btn ghost sm" href="' + ADM_HREF + '">' + esc(t("new.cancel")) + '</a></div>' +
         '</div>' +
       '</div>' +
     '</div>';
@@ -2431,7 +2432,7 @@ function viewNew(app, editId) {
       await saveLocal();
       if (radiusColOk === false && radius !== RADIUS) toast(t("new.radiusNoCol"));
       toast(t("new.editOk"));
-      location.hash = "#/admin";
+      goUrl("");
       return;
     }
     const p = {
@@ -2455,20 +2456,34 @@ function viewNew(app, editId) {
       if (btn) btn.disabled = false;
       return toast(t("new.okLocal", { msg: e.message }));
     }
-    location.hash = "#/";
+    goUrl("");
   };
 }
 
 function parseRoute() {
-  if (!location.hash && BOOT_ADMIN) return { name: "admin" };
-  const h = decodeURIComponent(location.hash || "#/");
+  const q = new URLSearchParams(location.search);
   let r = { name: "home" };
-  if (h.startsWith("#/p/")) r = { name: "puzzle", id: h.slice(4) };
-  else if (h.startsWith("#/edit/")) r = { name: "edit", id: decodeURIComponent(h.slice(7)) };
-  else if (h.startsWith("#/admin")) r = { name: "admin" };
-  else if (h.startsWith("#/new")) r = { name: "new" };
+  const pid = q.get("p"), eid = q.get("edit");
+  if (pid) r = { name: "puzzle", id: pid };
+  else if (eid) r = { name: "edit", id: eid };
+  else if (q.get("new")) r = { name: "new" };
+  else if (BOOT_ADMIN) r = { name: "admin" };
   if (BOOT_ADMIN && r.name !== "admin" && !isAdmin()) return { name: "admin" };
   return r;
+}
+function goUrl(qs) {
+  const url = location.pathname + (qs ? (qs.charAt(0) === "?" ? qs : "?" + qs) : "");
+  history.pushState(null, "", url);
+  render();
+}
+function migrateHash() {
+  const h = location.hash || "";
+  if (h.indexOf("#/") !== 0) return;
+  let qs = "";
+  if (h.indexOf("#/p/") === 0) qs = "?p=" + encodeURIComponent(h.slice(4));
+  else if (h.indexOf("#/edit/") === 0) qs = "?edit=" + encodeURIComponent(h.slice(7));
+  else if (h.indexOf("#/new") === 0) qs = "?new=1";
+  history.replaceState(null, "", location.pathname + qs);
 }
 
 function render(keepScroll) {
@@ -2490,7 +2505,17 @@ function render(keepScroll) {
   window.scrollTo(0, keepScroll ? sy : 0);
 }
 
-window.addEventListener("hashchange", () => render());
+window.addEventListener("popstate", () => render());
+document.addEventListener("click", e => {
+  const a = e.target && e.target.closest ? e.target.closest("a") : null;
+  if (!a) return;
+  const href = a.getAttribute("href") || "";
+  if (href === "./" || href === "") { e.preventDefault(); goUrl(""); return; }
+  if (href.charAt(0) !== "?") return;
+  if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+  e.preventDefault();
+  goUrl(href);
+});
 window.addEventListener("resize", () => { if (state.map) state.map.resize(); });
 $("#loginOverlay").onclick = e => { if (e.target.id === "loginOverlay") closeLogin(); };
 document.addEventListener("keydown", e => {
@@ -2514,14 +2539,15 @@ async function autoSync() {
   const before = sig();
   try { await syncRemote(); } catch (e) {}
   syncing = false;
-  const h = location.hash || "#/";
-  if (sig() !== before && (h === "" || h === "#/" || h.indexOf("#/admin") === 0)) render(true);
+  const q = new URLSearchParams(location.search);
+  if (sig() !== before && !q.get("p") && !q.get("edit") && !q.get("new")) render(true);
 }
 setInterval(autoSync, 30000);
 window.addEventListener("focus", autoSync);
 document.addEventListener("visibilitychange", () => { if (!document.hidden) autoSync(); });
 
 (async function boot() {
+  migrateHash();
   document.documentElement.lang = lang === "zh" ? "zh-CN" : "en";
   try {
     const probe = await sbFetch("/rest/v1/puzzles?select=radius&limit=1");

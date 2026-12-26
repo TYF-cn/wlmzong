@@ -68,6 +68,7 @@ main{position:relative;z-index:1;max-width:1180px;margin:0 auto;padding:26px 20p
 .egg{margin:26px 0 0;font-size:12.5px;color:#728699;line-height:1.9}
 .egg a{color:#8fb4d4;border-bottom:1px dotted rgba(143,180,212,.4)}
 .egg a:hover{color:var(--accent2);border-bottom-color:var(--accent2)}
+.build{margin:14px 0 0;font-size:11px;color:#4d5a6b;letter-spacing:.4px;text-align:center;user-select:text}
 .hero h1{
   font-size:clamp(26px,4vw,38px);margin:0 0 10px;line-height:1.22;letter-spacing:-.4px;
   background:linear-gradient(100deg,#fff,#b9d6ff 60%,var(--accent));-webkit-background-clip:text;background-clip:text;color:transparent;
@@ -315,6 +316,7 @@ const EGG_TITLES = [
   "看图猜地点上手实录：一段视频看懂所有操作"
 ];
 const EGG_PICK = EGG_TITLES[Math.floor(Math.random() * EGG_TITLES.length)];
+const BUILD = "2026.12.26-3";
 const TILES = {
   std: "https://webrd0{s}.is.autonavi.com/appmaptile?lang=zh_cn&size=1&scale=1&style=8&x={x}&y={y}&z={z}",
   sat: "https://webst0{s}.is.autonavi.com/appmaptile?style=6&x={x}&y={y}&z={z}"
@@ -1701,7 +1703,8 @@ function viewHome(app) {
     '<div id="gridBox"></div>' +
     (lang === "zh"
       ? '<p class="egg">配套视频：<a href="https://www.douyin.com/video/7693945762895432994" target="_blank" rel="noopener">' + esc(EGG_PICK) + '</a></p>'
-      : '');
+      : '') +
+    '<p class="build">build ' + BUILD + '</p>';
 
   const qb = $("#homeQ"), qc = $("#homeQClear");
   if (qb) {

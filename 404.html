@@ -1,0 +1,2588 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mizong</title>
+<meta name="theme-color" content="#0a0e13">
+<link rel="icon" type="image/svg+xml" href="logo.svg">
+<link rel="apple-touch-icon" href="logo.svg">
+<style>
+:root{
+  --bg:#0a0e13; --panel:#121a24; --panel2:#0e151e; --line:#1f2b3a;
+  --text:#e9f0f7; --muted:#8ba0b6; --accent:#3ddc97; --accent2:#57b8ff;
+  --warn:#ffd166; --danger:#ff6b6b; --radius:16px;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{
+  background:var(--bg); color:var(--text); min-height:100vh;
+  font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei","Noto Sans SC","Helvetica Neue",Arial,sans-serif;
+  -webkit-font-smoothing:antialiased;
+}
+body::before{
+  content:""; position:fixed; inset:0; pointer-events:none; z-index:0;
+  background:
+    radial-gradient(900px 500px at 12% -10%, rgba(87,184,255,.16), transparent 70%),
+    radial-gradient(800px 480px at 88% 0%, rgba(61,220,151,.12), transparent 70%),
+    radial-gradient(700px 500px at 50% 110%, rgba(255,209,102,.06), transparent 70%);
+}
+a{color:inherit;text-decoration:none}
+button{font-family:inherit}
+.topbar{
+  position:sticky; top:0; z-index:60; height:60px; display:flex; align-items:center; gap:18px;
+  padding:0 20px; border-bottom:1px solid var(--line);
+  background:rgba(10,14,19,.82); backdrop-filter:blur(14px);
+}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700;letter-spacing:.5px}
+.brand-badge{
+  width:32px;height:32px;border-radius:9px;display:block;object-fit:contain;
+  box-shadow:0 6px 18px rgba(61,220,151,.28);
+}
+.brand-name{font-size:17px}
+.nav{display:flex;gap:6px;margin-left:6px}
+.nav a{padding:7px 12px;border-radius:10px;font-size:14px;color:var(--muted);transition:.16s}
+.nav a:hover{color:var(--text);background:rgba(255,255,255,.05)}
+.nav a.on{color:var(--text);background:rgba(87,184,255,.14);box-shadow:inset 0 0 0 1px rgba(87,184,255,.3)}
+.actions{margin-left:auto;display:flex;align-items:center;gap:9px}
+.btn{
+  border:0;cursor:pointer;padding:9px 16px;border-radius:11px;font-size:14px;font-weight:600;
+  background:linear-gradient(140deg,var(--accent),#2fc9a0);color:#052018;
+  transition:transform .12s, filter .16s; box-shadow:0 6px 18px rgba(61,220,151,.22);
+}
+.btn:hover{filter:brightness(1.06)}
+.btn:active{transform:translateY(1px)}
+.btn:disabled{opacity:.45;cursor:not-allowed;filter:none;box-shadow:none}
+.btn.ghost{background:transparent;color:var(--text);box-shadow:inset 0 0 0 1px var(--line)}
+.btn.ghost:hover{background:rgba(255,255,255,.05)}
+.btn.blue{background:linear-gradient(140deg,var(--accent2),#3d8ff0);color:#04121f;box-shadow:0 6px 18px rgba(87,184,255,.22)}
+.btn.sm{padding:6px 12px;font-size:13px;border-radius:9px}
+.btn.danger{background:transparent;color:var(--danger);box-shadow:inset 0 0 0 1px rgba(255,107,107,.35)}
+.lang-btn{
+  border:1px solid var(--line);background:transparent;color:var(--muted);cursor:pointer;
+  padding:6px 11px;border-radius:9px;font-size:12.5px;font-weight:600;letter-spacing:.3px;transition:.16s;
+}
+.lang-btn:hover{color:var(--text);border-color:#31465c}
+main{position:relative;z-index:1;max-width:1180px;margin:0 auto;padding:26px 20px 70px}
+.hero{margin:14px 0 26px}
+.egg{margin:26px 0 0;font-size:12.5px;color:#728699;line-height:1.9}
+.egg a{color:#8fb4d4;border-bottom:1px dotted rgba(143,180,212,.4)}
+.egg a:hover{color:var(--accent2);border-bottom-color:var(--accent2)}
+.build{margin:14px 0 0;font-size:11px;color:#4d5a6b;letter-spacing:.4px;text-align:center;user-select:text}
+.hero h1{
+  font-size:clamp(26px,4vw,38px);margin:0 0 10px;line-height:1.22;letter-spacing:-.4px;
+  background:linear-gradient(100deg,#fff,#b9d6ff 60%,var(--accent));-webkit-background-clip:text;background-clip:text;color:transparent;
+}
+.hero p{margin:0;color:var(--muted);font-size:15px;line-height:1.75;max-width:700px}
+.stats{display:flex;gap:10px;margin-top:16px;flex-wrap:wrap}
+.stat{padding:8px 14px;border-radius:12px;background:var(--panel);border:1px solid var(--line);font-size:13px;color:var(--muted)}
+.stat b{color:var(--text);font-size:15px;margin-left:4px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(265px,1fr));gap:16px;margin-top:22px;align-items:stretch}
+.card{
+  background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);overflow:hidden;
+  transition:transform .18s, border-color .18s, box-shadow .18s; display:flex;flex-direction:column;
+}
+.card:hover{transform:translateY(-3px);border-color:#2c3f55;box-shadow:0 14px 30px rgba(0,0,0,.4)}
+.card.done{opacity:.58}
+.card.done:hover{border-color:#2c3f55}
+.card.done:hover .thumb img{transform:none}
+.card .thumb{position:relative;aspect-ratio:4/3;background:var(--panel2);overflow:hidden}
+.card .thumb img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .35s}
+.card:hover .thumb img{transform:scale(1.04)}
+.card .thumb::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,transparent 55%,rgba(6,10,14,.75))}
+.badge{
+  position:absolute;top:10px;left:10px;z-index:2;font-size:12px;padding:4px 9px;border-radius:8px;
+  background:rgba(6,10,14,.72);border:1px solid rgba(255,255,255,.12);color:var(--text);backdrop-filter:blur(6px);
+}
+.badge.done{color:#0a2b1e;background:var(--accent);border-color:transparent;font-weight:700}
+.card .body{flex:1;display:flex;flex-direction:column;padding:13px 15px 15px}
+.card h3{margin:0 0 6px;font-size:15.5px;font-weight:650;line-height:1.45}
+.card .note{margin:0;font-size:13px;color:var(--muted);line-height:1.6;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.card .foot{margin-top:auto;padding-top:10px;font-size:12px;color:#5f7488}
+.img-broken{position:relative;background:repeating-linear-gradient(45deg,#131c26,#131c26 10px,#101821 10px,#101821 20px)}
+.preview-ph{
+  position:absolute;inset:0;display:grid;place-items:center;color:#4b5d70;font-size:13px;text-align:center;padding:16px;
+  background:repeating-linear-gradient(135deg,#0e151e,#0e151e 12px,#0c121a 12px,#0c121a 24px);
+}
+.empty{
+  text-align:center;padding:70px 20px;color:var(--muted);border:1px dashed var(--line);border-radius:var(--radius);
+  background:rgba(255,255,255,.015);line-height:2;
+}
+.pz{display:grid;grid-template-columns:1.05fr .95fr;gap:22px;align-items:start}
+.pz-left{position:sticky;top:80px}
+.back{display:inline-block;margin-bottom:14px;font-size:13.5px;color:var(--muted)}
+.back:hover{color:var(--text)}
+.shot-wrap{border-radius:var(--radius);overflow:hidden;border:1px solid var(--line);background:var(--panel2);position:relative;min-height:220px}
+.shot{width:100%;display:block;max-height:64vh;object-fit:contain;background:#070b10;min-height:80px}
+.pz-meta{margin-top:14px}
+.pz-title{font-size:19px;font-weight:700;margin-bottom:8px}
+.pz-note{margin:0;color:var(--muted);font-size:14px;line-height:1.8;white-space:pre-wrap}
+.map-tools{display:flex;align-items:center;gap:10px;margin-bottom:10px;flex-wrap:wrap}
+.hint{font-size:13px;color:var(--muted);flex:1;min-width:180px;line-height:1.6}
+.map{
+  height:clamp(330px,48vh,520px);border-radius:var(--radius);overflow:hidden;
+  border:1px solid var(--line);background:#0d141c;position:relative;
+}
+.map .map-fallback{
+  position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:24px;
+  color:var(--muted);font-size:13.5px;line-height:2;
+}
+.pz-actions{display:flex;gap:10px;align-items:center;margin-top:14px;flex-wrap:wrap}
+.result{font-size:14px;line-height:1.7;flex:1;min-width:200px}
+.result.ok{color:var(--accent);font-weight:650}
+#answerBox{margin-top:12px;flex:none}
+.doc-link{margin:0 0 20px;font-size:14px}
+.doc-link a{display:inline-flex;align-items:center;gap:6px;color:var(--accent2);padding:7px 13px;border-radius:10px;background:rgba(87,184,255,.1);box-shadow:inset 0 0 0 1px rgba(87,184,255,.26);transition:.16s}
+.doc-link a:hover{background:rgba(87,184,255,.18)}
+.radios{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.radios .rad{height:34px;padding:0 13px;border-radius:10px;border:1px solid var(--line);background:var(--panel2);color:var(--muted);font-size:12.5px;cursor:pointer;transition:.16s;white-space:nowrap}
+.radios .rad:hover{color:var(--text)}
+.radios .rad.on{color:#04211a;background:linear-gradient(140deg,var(--accent),#2fc9a0);border-color:transparent;font-weight:600}
+.radios input.rad-input{width:118px;height:34px;padding:0 11px;border-radius:10px;border:1px solid var(--line);background:var(--panel2);color:var(--text);font-size:13px;font-family:inherit;outline:none}
+.radios input.rad-input:focus{border-color:#2f4a66}
+.searchbar{position:relative;max-width:420px;margin:0 0 18px}
+.searchbar .search{width:100%;background:var(--panel);border:1px solid var(--line);border-radius:12px;color:var(--text);font-size:14px;padding:10px 38px 10px 13px;outline:none;font-family:inherit}
+.searchbar .search:focus{border-color:#2f4a66}
+.search-clear{position:absolute;right:6px;top:50%;transform:translateY(-50%);width:26px;height:26px;border-radius:50%;border:0;background:rgba(255,255,255,.07);color:#9fb3c8;font-size:12px;cursor:pointer;display:grid;place-items:center}
+#answerBox b{margin-left:6px;font-variant-numeric:tabular-nums}
+.result.no{color:var(--warn)}
+.dirtip{color:#7fd4ff;font-size:13px}
+.leaflet-container{background:#0d141c;font-family:inherit}
+.leaflet-control-attribution{display:none}
+.leaflet-bar a{background:#16202c!important;color:#dfe9f3!important;border-color:#26333f!important}
+.leaflet-bar a:hover{background:#1d2a38!important}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:18px}
+.panel + .panel{margin-top:16px}
+.panel h3{margin:0 0 12px;font-size:15px;font-weight:650;letter-spacing:.3px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.field{margin-bottom:14px}
+.field label{display:block;font-size:13px;color:var(--muted);margin-bottom:7px}
+.seg{display:flex;gap:8px;margin-bottom:14px}
+.seg-btn{flex:1;padding:9px 12px;border-radius:10px;border:1px solid var(--line);background:var(--panel2);color:var(--muted);font-size:13px;cursor:pointer;transition:.15s}
+.seg-btn.on{border-color:var(--acc);color:var(--fg);background:rgba(255,255,255,.06)}
+.filter-bar{display:flex;gap:10px;justify-content:space-between;align-items:center;margin:22px 0 -6px;flex-wrap:nowrap}
+.filter-tabs{display:flex;gap:8px;flex-wrap:wrap;flex:1;min-width:0}
+.sort-tabs{display:flex;gap:6px;flex:0 0 auto}
+.sort-btn{height:34px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:var(--panel2);color:var(--muted);font-size:12.5px;cursor:pointer;transition:.16s;display:grid;place-items:center;white-space:nowrap}
+.sort-btn:hover{color:var(--fg);border-color:rgba(255,255,255,.28)}
+.sort-btn.on{color:var(--fg);border-color:var(--acc);background:rgba(255,255,255,.07)}
+@media (max-width:560px){.filter-bar{flex-wrap:wrap;row-gap:8px;gap:8px}.filter-tabs{gap:6px;flex:1 1 100%}.filter-btn{padding:7px 10px;font-size:12px;white-space:nowrap}.sort-tabs{margin-left:auto}.sort-btn{padding:0 10px}}
+.filter-btn{display:inline-flex;align-items:center;gap:7px;padding:8px 15px;border-radius:999px;border:1px solid var(--line);background:var(--panel2);color:var(--muted);font-size:13px;cursor:pointer;transition:.16s}
+.filter-btn:hover{color:var(--fg);border-color:rgba(255,255,255,.28)}
+.filter-btn.on{color:var(--fg);border-color:var(--acc);background:rgba(255,255,255,.07)}
+.filter-btn i{font-style:normal;font-size:11px;opacity:.6;background:rgba(255,255,255,.09);border-radius:999px;padding:1px 6px}
+.filter-btn.on i{opacity:.95}
+.field label.filepick{display:flex;flex-direction:row;align-items:center;gap:11px;padding:11px 14px;margin-bottom:0;border-radius:12px;border:1px dashed rgba(255,255,255,.2);background:var(--panel2);cursor:pointer;transition:.16s}
+.field label.filepick:hover{border-color:var(--acc);background:rgba(255,255,255,.05)}
+.field label.filepick.on{border-style:solid;border-color:var(--acc)}
+.fp-ico{width:28px;height:28px;border-radius:9px;display:grid;place-items:center;background:rgba(255,255,255,.08);font-size:16px;line-height:1;color:var(--fg);flex:0 0 auto}
+.fp-txt{font-size:13px;color:var(--muted);flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fp-txt b{color:var(--fg);font-weight:600}
+.fp-sub{font-size:11px;color:var(--muted);opacity:.7;flex:0 0 auto}
+.hidden-file{position:absolute;width:1px;height:1px;padding:0;border:0;opacity:0;pointer-events:none}
+.field .opt{color:#5f7488;font-size:12px;margin-left:4px}
+input[type=text],input[type=password],input[type=number],textarea{
+  width:100%;padding:11px 13px;border-radius:11px;border:1px solid var(--line);
+  background:var(--panel2);color:var(--text);font-size:14px;font-family:inherit;outline:none;transition:.16s;
+}
+input:focus,textarea:focus{border-color:#3d6c96;box-shadow:0 0 0 3px rgba(87,184,255,.12)}
+textarea{resize:vertical;min-height:78px;line-height:1.6}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.admin-list{display:flex;flex-direction:column;gap:9px}
+.admin-item{
+  display:flex;gap:12px;align-items:center;padding:10px;border-radius:12px;
+  background:var(--panel2);border:1px solid var(--line);
+}
+.admin-item img{width:78px;height:56px;object-fit:cover;border-radius:8px;background:#101821;flex:none}
+.admin-item .txt{flex:1;min-width:0}
+.admin-item .t{font-size:14px;font-weight:600;margin-bottom:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.admin-item .m{font-size:12px;color:var(--muted);font-family:ui-monospace,Menlo,monospace}
+.admin-item .acts{display:flex;gap:8px;align-items:center;flex:none}
+.admin-item .acts .btn{white-space:nowrap}
+.tip.warn{color:#ffb454}
+@media (max-width:640px){
+  .admin-item{flex-wrap:wrap;align-items:center;padding:10px 12px}
+  .admin-item img{width:64px;height:48px}
+  .admin-item .txt{flex:1 1 auto;order:0}
+  .admin-item .acts{flex:1 1 100%;justify-content:flex-end;flex-wrap:wrap;gap:8px;margin-top:2px}
+  .admin-item .acts .btn{padding:7px 12px;font-size:12.5px}
+  .admin-item .acts .tag{order:-1;margin-right:auto}
+}
+.exif-actions{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+.filealt{margin-top:8px;background:none;border:0;color:var(--accent);font-size:12.5px;padding:4px 0;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+.viewer{position:fixed;inset:0;z-index:130;display:none;background:#03060a;touch-action:none;overscroll-behavior:contain}
+.viewer.show{display:block}
+.viewer .vstage{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;overflow:hidden;cursor:grab}
+.viewer .vstage:active{cursor:grabbing}
+.viewer .vstage img{max-width:100%;max-height:100%;transform-origin:center center;user-select:none;-webkit-user-drag:none;will-change:transform}
+.viewer .vclose{position:absolute;top:12px;right:12px;width:42px;height:42px;border-radius:50%;border:1px solid rgba(255,255,255,.16);background:rgba(12,18,26,.72);color:#eaf3fa;font-size:24px;line-height:1;display:grid;place-items:center;cursor:pointer;z-index:2}
+.viewer .vtools{position:absolute;left:50%;bottom:18px;transform:translateX(-50%);display:flex;gap:8px;padding:7px 9px;border-radius:999px;background:rgba(12,18,26,.78);border:1px solid rgba(255,255,255,.12);z-index:2}
+.viewer .vtools button{width:38px;height:38px;border-radius:50%;border:0;background:rgba(255,255,255,.07);color:#e6f0f8;font-size:16px;line-height:1;cursor:pointer;display:grid;place-items:center;padding:0}
+.viewer .vtools button svg{display:block;margin:0 auto}
+.viewer .vtools button:active{background:rgba(255,255,255,.16)}
+.viewer .vzoom{position:absolute;right:14px;bottom:84px;font-size:12px;color:#93a8bd;background:rgba(12,18,26,.7);padding:3px 8px;border-radius:8px;z-index:2;font-variant-numeric:tabular-nums}
+.shot-wrap{position:relative}
+.shot-wrap .zoom-hint{position:absolute;right:8px;bottom:8px;font-size:11px;color:#0a0f14;background:rgba(255,255,255,.82);border-radius:999px;padding:2px 8px;pointer-events:none}
+img.zoomable{cursor:zoom-in}
+.overlay{position:fixed;inset:0;z-index:100;display:none;place-items:center;padding:20px;background:rgba(4,7,10,.72);backdrop-filter:blur(6px)}
+.overlay.show{display:grid}
+.modal{
+  width:100%;max-width:390px;background:var(--panel);border:1px solid var(--line);
+  border-radius:20px;padding:26px;box-shadow:0 24px 60px rgba(0,0,0,.6);animation:pop .18s ease-out;
+}
+@keyframes pop{from{transform:translateY(8px) scale(.98);opacity:0}to{transform:none;opacity:1}}
+.modal h2{margin:0 0 6px;font-size:19px}
+.modal .sub{margin:0 0 20px;font-size:13px;color:var(--muted);line-height:1.7}
+.modal .err{color:var(--danger);font-size:13px;min-height:18px;margin:6px 0 12px}
+.toast{
+  position:fixed;left:50%;bottom:34px;transform:translate(-50%,16px);z-index:200;
+  background:rgba(18,26,36,.96);border:1px solid #2b3d50;color:var(--text);
+  padding:12px 18px;border-radius:12px;font-size:13.5px;opacity:0;pointer-events:none;
+  transition:.22s;box-shadow:0 12px 30px rgba(0,0,0,.5);max-width:88vw;line-height:1.6;
+}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+.tag{font-size:11.5px;padding:3px 8px;border-radius:7px;border:1px solid var(--line);color:var(--muted)}
+.tag.ok{color:var(--accent);border-color:rgba(61,220,151,.4);background:rgba(61,220,151,.08)}
+.tag.warn{color:var(--warn);border-color:rgba(255,209,102,.35);background:rgba(255,209,102,.07)}
+.lead{font-size:13.5px;line-height:1.9;color:var(--muted)}
+.tip{font-size:12.5px;color:#5f7488;line-height:1.9;margin:10px 0 14px}
+.tip.ok{color:#3ddc97}
+.diag{display:none;font-size:12px;line-height:1.7;color:#9fb3c8;background:#0f1720;border:1px solid #1e2a36;border-radius:10px;padding:10px 12px;margin:12px 0 0;white-space:pre-wrap;word-break:break-all;font-family:ui-monospace,Menlo,Consolas,monospace}
+.diag.show{display:block}
+@media (max-width:860px){
+  .pz{grid-template-columns:1fr}
+  .pz-left{position:static}
+  .shot{max-height:46vh}
+  .two{grid-template-columns:1fr}
+  main{padding:18px 14px 60px}
+  .topbar{padding:0 14px;gap:8px}
+  .brand-name{display:none}
+  .nav a{padding:7px 9px;font-size:13.5px;white-space:nowrap}
+  .nav{flex-wrap:nowrap;min-width:0;overflow-x:auto;scrollbar-width:none}
+  .nav::-webkit-scrollbar{display:none}
+  .actions .btn,.actions .tag,.lang-btn{white-space:nowrap}
+}
+@media (max-width:520px){
+  .topbar{padding:0 10px;gap:6px;height:54px}
+  .nav{gap:2px;margin-left:0}
+  .nav a{padding:6px 8px;font-size:13px}
+  .actions{gap:6px}
+  .actions .tag.ok{display:none}
+  .actions .btn.sm{padding:6px 10px;font-size:12.5px}
+  .lang-btn{font-size:12.5px;padding:6px 9px}
+}
+</style>
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="./"><img class="brand-badge" src="logo.svg" alt="" width="32" height="32"><span class="brand-name">Mizong</span></a>
+  <nav class="nav" id="nav"></nav>
+  <div class="actions" id="actions"></div>
+</header>
+
+<main id="app"></main>
+
+<div class="overlay" id="loginOverlay"><div class="modal" id="loginBox"></div></div>
+<div class="toast" id="toast"></div>
+
+<div class="viewer" id="viewer">
+  <div class="vstage" id="vstage"><img id="vimg" alt="" referrerpolicy="no-referrer"></div>
+  <button class="vclose" id="vclose" aria-label="close">×</button>
+  <div class="vzoom" id="vzoom">100%</div>
+  <div class="vtools">
+    <button id="vout" aria-label="zoom out"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 12h12"/></svg></button>
+    <button id="vin" aria-label="zoom in"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 6v12M6 12h12"/></svg></button>
+    <button id="vreset" aria-label="reset"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M8.5 15.5 3.5 10.5m0 0 5-5M3.5 10.5h11a5.5 5.5 0 0 1 0 11h-2.5"/></svg></button>
+  </div>
+</div>
+
+<script>
+const SB = {
+  url: "https://izjnteesunwpoghcpjeo.supabase.co",
+  key: "sb_publishable_x7A1JIcyxQ5cI6hVGdNJ-g_fnEO9Amq",
+  bucket: "img"
+};
+const RADIUS = 300;
+const RADIUS_MIN = 10, RADIUS_MAX = 50000;
+const radiusOf = p => {
+  const r = +(p && p.radius);
+  return isFinite(r) && r >= RADIUS_MIN && r <= RADIUS_MAX ? Math.round(r) : RADIUS;
+};
+let radiusColOk = null;
+const EGG_TITLES = [
+  "Mizong 怎么玩？看图猜地点全流程演示（含方向提示怎么用）",
+  "【实拍】看图猜地点第一视角，三分钟带你摸清玩法",
+  "Mizong 入门教学：点地图选点、输经纬度、看答案复盘",
+  "看图猜地点上手实录：一段视频看懂所有操作"
+];
+const EGG_PICK = EGG_TITLES[Math.floor(Math.random() * EGG_TITLES.length)];
+const BUILD = "2026.12.26-9";
+const APP_BASE = (function () {
+  const p = location.pathname;
+  const cut = p.replace(/\/(p|edit)\/[^/]*\/?$/, "/").replace(/\/new\/?$/, "/").replace(/\/admin\/?$/, "/");
+  return cut.charAt(cut.length - 1) === "/" ? cut : cut + "/";
+})();
+const BOOT_ADMIN = /\/admin\/?$/.test(location.pathname);
+const HOME_HREF = APP_BASE;
+const DOC_HREF = APP_BASE + "docs/";
+const ADM_HREF = APP_BASE + "admin/";
+const TAB_TO_PARAM = { open: "unsolved", done: "solved", all: "all" };
+const PARAM_TO_TAB = { unsolved: "open", solved: "done", all: "all" };
+function tabFromQuery() {
+  const v = new URLSearchParams(location.search).get("tab");
+  return v && PARAM_TO_TAB[v] ? PARAM_TO_TAB[v] : null;
+}
+function sortFromQuery() {
+  const v = new URLSearchParams(location.search).get("sort");
+  return v === "new" || v === "old" ? v : null;
+}
+function setSortParam(v) {
+  const url = new URL(location.href);
+  if (url.searchParams.get("sort") === v) return;
+  url.searchParams.set("sort", v);
+  try { history.replaceState(null, "", url.pathname + url.search + url.hash); } catch (e) {}
+}
+function setTabParam(f) {
+  const url = new URL(location.href);
+  const v = TAB_TO_PARAM[f] || "all";
+  if (url.searchParams.get("tab") === v) return;
+  url.searchParams.set("tab", v);
+  try { history.replaceState(null, "", url.pathname + url.search + url.hash); } catch (e) {}
+}
+const TILES = {
+  std: "https://webrd0{s}.is.autonavi.com/appmaptile?lang=zh_cn&size=1&scale=1&style=8&x={x}&y={y}&z={z}",
+  sat: "https://webst0{s}.is.autonavi.com/appmaptile?style=6&x={x}&y={y}&z={z}"
+};
+const KEY = { puzzles: "mz_puzzles", auth: "mz_auth", solved: "mz_solved", sb: "mz_sb", lang: "mz_lang", del: "mz_del", filter: "mz_filter", sort: "mz_sort" };
+
+const I18N = {
+  en: {
+    brand: "Mizong",
+    "nav.home": "Home",
+    "nav.admin": "Admin",
+    "nav.doc": "Docs",
+    "auth.login": "Log in",
+    "auth.logout": "Log out",
+    "auth.done": "Signed in",
+    "auth.ok": "Signed in as admin",
+    "auth.bye": "Signed out",
+    "lg.title": "Admin login",
+    "lg.sub": "Sign in to add or remove puzzles.",
+    "lg.user": "Email",
+    "lg.userPh": "your admin email",
+    "lg.going": "Signing in…",
+    "lg.pass": "Password",
+    "lg.go": "Log in",
+    "lg.cancel": "Cancel",
+    "lg.expired": "Session expired. Please sign in again.",
+    "lg.needLogin": "You are not signed in with a valid admin session. Sign in again, then re-upload.",
+    "lg.err": "Wrong email or password",
+    "lg.net": "Can\'t reach the server. Check the network and try again.",
+    "lg.timeout": "The server did not answer in time. Try again.",
+    "lg.srv": "Server said: {msg}",
+    "home.h1": "Look at the photo. Find the spot.",
+    "home.p": "Every puzzle is one photo. Drop a pin on the map — within that puzzle's hit radius counts as solved. Unlimited tries, take your time.",
+    "home.puzzles": "Puzzles",
+    "home.solved": "Solved",
+    "home.radius": "Radius",
+    "home.data": "Data",
+    "home.card": "Tap to open · drop a pin on the map",
+    "home.empty": "No puzzles yet",
+    "home.clear": "That's all of them — every puzzle solved.",
+    "home.emptyAdmin": "Open Admin in the top right, then hit New puzzle",
+    "home.emptyGuest": "Log in as admin to add the first puzzle",
+    "badge.puzzle": "Puzzle",
+    "data.cloud": "Cloud sync",
+    "data.cache": "Local cache",
+    "data.err": "Can\'t reach the cloud: {msg}",
+    "pz.back": "← Back home",
+    "pz.fallback": "Puzzle #{n}",
+    "pz.hint": "Click the map to place your pin, then hit Check answer",
+    "pz.sat": "Satellite",
+    "pz.road": "Roadmap",
+    "pz.check": "Check answer",
+    "pz.reset": "Reset pin",
+    "pz.coord": "Or type the coordinates: fill both boxes and the pin moves there.",
+    "pz.coordBad": "That is not a valid coordinate",
+    "pz.picked": "Pin placed — now hit Check answer",
+    "pz.correct": "Correct! Off by {d} after {t}. Marked as solved.",
+    "pz.tryOne": "1 try",
+    "pz.tryMany": "{n} tries",
+    "pz.wrong": "Not right. Take another look.",
+    "pz.dir": "Hint: the answer is to the {dir} of your pin.",
+    "dir.N": "north", "dir.NE": "northeast", "dir.E": "east", "dir.SE": "southeast",
+    "dir.S": "south", "dir.SW": "southwest", "dir.W": "west", "dir.NW": "northwest",
+    "pz.none": "Puzzle not found",
+    "pz.answerHint": "Finished. The green pin is the answer.",
+    "pz.answered": "This one is done. Answer: ",
+    "pz.solved": "This one is already solved.",
+    "badge.done": "Solved",
+    "home.fAll": "All",
+    "home.sortNew": "Newest first",
+    "home.sortNewLabel": "Newest",
+    "home.sortOldLabel": "Oldest",
+    "home.sortOld": "Oldest first",
+    "home.fOpen": "Unsolved",
+    "home.fDone": "Solved",
+    "home.noneOpen": "Nothing left unsolved. Every puzzle is done.",
+    "home.noneDone": "No puzzle solved yet. Go crack one.",
+    "home.cardDone": "Solved · tap to see the answer",
+    "home.searchPh": "Search by title or remark",
+    "home.docLink": "How to use this site →",
+    "home.noMatch": "Nothing matches “{q}”.",
+    "home.noMatchTab": "Nothing matches “{q}” in this tab. Switch to All to search every puzzle.",
+    "adm.reset": "Mark unsolved",
+    "pz.img": "Image failed to load",
+    "pz.zoom": "Tap to zoom",
+    "pz.range": "Hit radius {r}",
+    "map.fail": "Map failed to load. Check your connection and refresh.",
+    "adm.title": "Admin",
+    "adm.sub": "New puzzles show up on the home page right away.",
+    "adm.guest": "Sign in with the admin account to manage puzzles here.",
+    "adm.list": "Puzzles ({n})",
+    "adm.add": "＋ New puzzle",
+    "adm.export": "Export JSON",
+    "adm.import": "Import JSON",
+    "adm.preview": "Preview",
+    "adm.edit": "Edit",
+    "adm.delete": "Delete",
+    "adm.none": "No puzzles yet",
+    "adm.delConfirm": "Delete this puzzle?",
+    "adm.imgLeft": "Puzzle removed, but deleting the image from storage failed. Remove it from the bucket to save quota.",
+    "adm.deleted": "Deleted",
+    "adm.delLocal": "Deleted here, cloud sync failed",
+    "adm.imported": "{n} puzzles imported",
+    "adm.importFail": "Import failed: that file is not a puzzle list",
+    "adm.importing": "Uploading {n} puzzles to the cloud…",
+    "adm.importedSome": "{n} uploaded, {fail} failed and stay local only",
+    "st.title": "Storage & sync",
+    "st.now": "Now: ",
+    "st.connected": "Connected to Supabase",
+    "st.noReach": "Supabase unreachable, showing local cache",
+    "st.desc": "Puzzles live in a Supabase database, so every visitor sees the same list and a solved puzzle shows as done for everyone. The key inside this page can only read; adding and deleting needs the admin account.",
+    "st.test": "Test connection",
+    "st.push": "Upload all now",
+    "st.testing": "Testing…",
+    "st.testOk": "Connected: {full} ({vis})",
+    "st.testFail": "Connection failed — check that Supabase is reachable and the table grants are in place",
+    "st.netFail": "Network error, can't reach Supabase",
+    "st.pushing": "Uploading…",
+    "st.pushOk": "{n} puzzles uploaded",
+    "st.diag": "Network check",
+    "st.diagRun": "Checking…",
+    "new.back": "← Back to admin",
+    "new.title": "New puzzle",
+    "new.editTitle": "Edit puzzle",
+    "new.editSub": "Change the photo, the answer spot, the title or the note. Saved puzzles can be edited any time.",
+    "new.save": "Save changes",
+    "new.exifOk": "GPS found in the photo EXIF - pin moved to {lat}, {lng}. Adjust it if needed.",
+    "new.fileAlt": "If the picker only opens photos, tap here to pick the original file (keeps GPS)",
+    "new.exifNone": "This file is {fmt} and carries no EXIF at all. WebP and PNG are usually converted or re-saved copies, and the original JPEG or HEIC is the one that holds the coordinates. Pick the spot on the map or type the coordinates.",
+    "new.exifNoGps": "EXIF found, but it carries no GPS. The camera probably had location permission off. Pick the spot on the map or type the coordinates.",
+    "new.exifBad": "The file has a GPS block but the coordinates could not be read ({why}). Pick the spot on the map or type the coordinates.",
+    "new.exifZero": "The GPS block in this file is all zeros ({why}). That is Android's doing: since Android 10 the gallery hands apps a copy with the location wiped, so no website can read it from this file. Pick the original from Files, take the photo through the camera button, or just click the spot on the map. Trying the same photo in another browser on the phone (the built-in one, Quark, etc.) is also worth a shot, since browsers do not all route through the same picker.",
+    "new.exifRawBtn": "Pick the original file",
+    "new.exifCamBtn": "Take a photo instead",
+    "new.fileCam": "Take a photo with this page (GPS usually kept)",
+    "new.editOk": "Saved",
+    "new.editFail": "Save failed: {msg}",
+    "new.sub": "Paste an image link, click the real spot on the map (or type coordinates), then publish.",
+    "new.img": "1. Image",
+    "new.imgUrl": "Image URL",
+    "new.imgPh": "https://… paste an image address",
+    "new.preview": "Image preview shows up here",
+    "new.tabUrl": "Paste a link",
+    "new.tabFile": "Upload from computer",
+    "new.fileLabel": "Choose an image",
+    "new.fileHint": "compressed automatically, saved into your repo's img folder",
+    "new.uploading": "Uploading image…",
+    "new.renamed": "The bucket only accepts Latin file names, so this one is saved as {name}.",
+    "new.uploadFail": "Image upload failed: {msg}",
+    "new.needFile": "Pick an image file first",
+    "new.info": "2. Details (optional)",
+    "new.titleLabel": "Title",
+    "new.titleHint": "leave empty for Puzzle #N",
+    "new.titlePh": "e.g. The breakfast stall in the old alley",
+    "new.noteLabel": "Note",
+    "new.noteHint": "a hint or what to look at",
+    "new.notePh": "e.g. look at the letters on the shop sign",
+    "new.radius": "Hit radius",
+    "new.radiusHint": "presets, or type your own in metres (10 to 50000)",
+    "new.radiusCustom": "custom",
+    "new.radiusTip": "Any guess within {r} of the real spot counts as solved.",
+    "new.radiusBad": "Radius must be between 10 and 50000 metres",
+    "new.radiusNoCol": "The database has no radius column yet, saved at 300 m",
+    "new.loc": "3. Real location",
+    "new.pick": "Click the map — the red dot is the answer",
+    "new.picked": "Picked: {lat}, {lng}",
+    "new.me": "Locate me",
+    "new.publish": "Publish",
+    "new.cancel": "Cancel",
+    "new.needImg": "Paste an image link first",
+    "new.needPoint": "Click the map or type coordinates",
+    "new.ok": "Published",
+    "new.okSync": "Published and synced to Supabase",
+    "new.okLocal": "Saved on this browser, cloud sync failed: {msg}",
+    "new.geoNo": "This browser can't locate",
+    "new.geoOk": "Located — click the map to pick",
+    "new.geoErr": "Location failed, type coordinates instead",
+    "time.m": "{n} m",
+    "time.km": "{n} km",
+    "time.kmLong": "{n} km",
+    "pz.gone": "That puzzle is gone. Head back for the rest."
+  },
+  zh: {
+    brand: "迷踪",
+    "nav.home": "首页",
+    "nav.admin": "管理员",
+    "nav.doc": "文档",
+    "auth.login": "登录",
+    "auth.logout": "退出",
+    "auth.done": "已登录",
+    "auth.ok": "登录成功，欢迎管理员",
+    "auth.bye": "已退出登录",
+    "lg.title": "管理员登录",
+    "lg.sub": "登录后可以新增、删除迷踪题。",
+    "lg.user": "邮箱",
+    "lg.userPh": "管理员邮箱",
+    "lg.going": "登录中…",
+    "lg.pass": "密码",
+    "lg.go": "登录",
+    "lg.cancel": "取消",
+    "lg.err": "邮箱或密码错误",
+    "lg.expired": "登录已过期，请重新登录。",
+    "lg.needLogin": "当前登录已失效，请重新登录后再上传。",
+    "lg.net": "连不上服务器，检查一下网络再试",
+    "lg.timeout": "服务器一直没响应，超时了，再试一次",
+    "lg.srv": "服务器返回：{msg}",
+    "home.h1": "看图片，把位置找出来",
+    "home.p": "每道题只有一张照片。在地图上点出你判断的位置，误差在本题的判定范围内就算解开。次数不限，可以慢慢推。",
+    "home.puzzles": "题目",
+    "home.solved": "已解开",
+    "home.radius": "判定半径",
+    "home.data": "数据",
+    "home.card": "点击进入 · 在地图上点出正确位置",
+    "home.empty": "还没有迷踪题",
+    "home.clear": "全都解开了，暂时没有剩下的题。",
+    "home.emptyAdmin": "点右上角「管理员」，再点「新增迷踪」发布第一道题",
+    "home.emptyGuest": "登录管理员后就能添加题目",
+    "badge.puzzle": "迷踪",
+    "data.cloud": "云端同步",
+    "data.cache": "本地缓存",
+    "data.err": "连不上云端：{msg}",
+    "pz.back": "← 返回首页",
+    "pz.fallback": "第 {n} 道迷踪",
+    "pz.hint": "在地图上点一下你猜的位置，再点「确认答案」",
+    "pz.sat": "卫星图",
+    "pz.road": "路网图",
+    "pz.check": "确认答案",
+    "pz.reset": "重新选点",
+    "pz.coord": "也可以直接输经纬度：两个框都填好，针会自动钉到那里。",
+    "pz.coordBad": "经纬度不合法，检查一下",
+    "pz.picked": "已选点，点「确认答案」看看对不对",
+    "pz.correct": "答对了！误差 {d}，用了 {t}。这道题已标记为完成。",
+    "pz.tryOne": "1 次",
+    "pz.tryMany": "{n} 次",
+    "pz.wrong": "选错了，重新找找。",
+    "pz.dir": "提示：答案在你选的点的{dir}方向。",
+    "dir.N": "正北", "dir.NE": "东北", "dir.E": "正东", "dir.SE": "东南",
+    "dir.S": "正南", "dir.SW": "西南", "dir.W": "正西", "dir.NW": "西北",
+    "pz.none": "没有找到这道题",
+    "pz.answerHint": "这道已经完成，绿色圆点就是答案位置",
+    "pz.answered": "这道题已完成，答案：",
+    "pz.solved": "这道迷踪已经解开了。",
+    "badge.done": "已完成",
+    "home.fAll": "全部",
+    "home.sortNew": "最新的在前",
+    "home.sortNewLabel": "最新",
+    "home.sortOldLabel": "最早",
+    "home.sortOld": "最早的在前",
+    "home.fOpen": "未完成",
+    "home.fDone": "已完成",
+    "home.noneOpen": "没有未完成的题了，全都解开了。",
+    "home.noneDone": "还没有人解开过题，去试试。",
+    "home.cardDone": "已完成 · 点开看答案",
+    "home.searchPh": "按标题或备注搜索",
+    "home.docLink": "使用说明 · 全部功能怎么用 →",
+    "home.noMatch": "没有匹配「{q}」的题目。",
+    "home.noMatchTab": "当前筛选里没有匹配「{q}」的题目，切到「全部」能搜整站。",
+    "adm.reset": "标记未解开",
+    "pz.img": "图片加载失败",
+    "pz.zoom": "点击放大",
+    "pz.range": "判定范围 {r}",
+    "map.fail": "地图加载失败，请检查网络后刷新页面。",
+    "adm.title": "管理后台",
+    "adm.sub": "新增的迷踪题会直接出现在首页。",
+    "adm.guest": "用管理员账号登录后，才能在这里管理题目。",
+    "adm.list": "迷踪题（{n}）",
+    "adm.add": "＋ 新增迷踪",
+    "adm.export": "导出 JSON",
+    "adm.import": "导入 JSON",
+    "adm.preview": "预览",
+    "adm.edit": "修改",
+    "adm.delete": "删除",
+    "adm.none": "还没有题目",
+    "adm.delConfirm": "删掉这道迷踪？",
+    "adm.deleted": "已删除",
+    "adm.delLocal": "已在本机删除，云端同步失败",
+    "adm.imgLeft": "题目已删除，但桶里的图片没删掉，记得去 Storage 手动清理，不然占额度。",
+    "adm.imported": "已导入 {n} 道题",
+    "adm.importFail": "导入失败：文件不是有效的题目 JSON",
+    "adm.importing": "正在把 {n} 道题传到云端…",
+    "adm.importedSome": "{n} 道题已上传，{fail} 道失败（只存在本机）",
+    "st.title": "存储与同步",
+    "st.now": "现在：",
+    "st.connected": "已连接 Supabase",
+    "st.noReach": "Supabase 没连上，先显示本地缓存",
+    "st.desc": "题目都存在 Supabase 数据库里，所有人打开看到的是同一份列表；一道题被解开后，所有人看到的都是已完成。页面里内置的 key 只能读，增加和删除需要管理员账号登录。",
+    "st.test": "测试连接",
+    "st.push": "立即上传全部",
+    "st.testing": "正在测试…",
+    "st.testOk": "连接正常：{full}（{vis}）",
+    "st.testFail": "连接失败：检查 Supabase 是否可访问、表权限是否正常",
+    "st.netFail": "网络错误，连不上 Supabase",
+    "st.pushing": "正在上传…",
+    "st.pushOk": "已上传 {n} 道题",
+    "st.diag": "网络自检",
+    "st.diagRun": "正在检测…",
+    "new.back": "← 返回管理后台",
+    "new.title": "新增迷踪",
+    "new.editTitle": "修改迷踪",
+    "new.editSub": "可以改图片、答案位置、标题和简介。已经发布过的题也能随时回来改。",
+    "new.save": "保存修改",
+    "new.exifOk": "图片 EXIF 里读到了经纬度，已经帮你钉到 {lat}, {lng}，不对可以自己调。",
+    "new.fileAlt": "相册选择器读不到坐标时，点这里直接从文件里挑原图（保留 GPS）",
+    "new.exifNone": "这个文件是 {fmt}，里面完全没有 EXIF。WebP、PNG 多半是转格式或另存后的副本，只有原始 JPEG / HEIC 才带坐标。请自己在地图上选点或者输入经纬度。",
+    "new.exifNoGps": "图片有 EXIF，但里面没写经纬度（拍照时相机可能没给定位权限）。请自己在地图上选点或者输入经纬度。",
+    "new.exifBad": "文件里有 GPS 段，但坐标没读出来（{why}）。请自己在地图上选点或者输入经纬度。",
+    "new.exifZero": "这张图的 GPS 段全是 0（{why}）。这是安卓系统干的：Android 10 之后相册交给网页的是抹掉位置的副本，任何网站在这个文件上都读不出坐标。要么从「文件 / 浏览」里挑原图，要么用下面的拍照入口现拍一张，要么直接在地图上点位置。也可以换一个浏览器（手机自带浏览器、夸克等）用同一张图再试，各家走的选图通道不一样，有的不做这层脱敏。",
+    "new.exifRawBtn": "改选原图",
+    "new.exifCamBtn": "改成现拍",
+    "new.fileCam": "用本页现拍一张（一般保留定位）",
+    "new.editOk": "已保存修改",
+    "new.editFail": "保存失败：{msg}",
+    "new.sub": "先填图片链接，再在地图上点出正确位置（也可以直接输经纬度），然后发布。",
+    "new.img": "1. 图片",
+    "new.imgUrl": "图片链接",
+    "new.imgPh": "https://... 粘贴一张图片地址",
+    "new.preview": "粘贴图片链接后这里会显示预览",
+    "new.tabUrl": "填图片链接",
+    "new.tabFile": "从电脑上传",
+    "new.fileLabel": "选择图片",
+    "new.fileHint": "会自动压缩，存进你仓库的 img 目录",
+    "new.uploading": "正在上传图片…",
+    "new.renamed": "存储只接受英文数字文件名，这张已存成 {name}。",
+    "new.uploadFail": "图片上传失败：{msg}",
+    "new.needFile": "先选一张图片",
+    "new.info": "2. 信息（可选）",
+    "new.titleLabel": "标题",
+    "new.titleHint": "不填就用「第 N 道迷踪」",
+    "new.titlePh": "例如 老巷子里的早餐摊",
+    "new.noteLabel": "备注",
+    "new.noteHint": "可以写提示或出题时的想法",
+    "new.notePh": "例如 这道题的重点是店招上的字",
+    "new.radius": "判定范围",
+    "new.radiusHint": "点预设，或自己填，单位米（10 到 50000，最大 5 万米）",
+    "new.radiusCustom": "自定义",
+    "new.radiusTip": "误差在 {r} 以内就算答对。",
+    "new.radiusBad": "判定范围要在 10–50000 米之间",
+    "new.radiusNoCol": "数据库还没有 radius 列，判定范围先跟着备注一起存",
+    "new.loc": "3. 正确位置",
+    "new.pick": "在地图上点一下，红点就是正确答案",
+    "new.picked": "已选：{lat}, {lng}",
+    "new.me": "定位到我",
+    "new.publish": "发布",
+    "new.cancel": "取消",
+    "new.needImg": "先填图片链接",
+    "new.needPoint": "在地图上点一下位置，或填经纬度",
+    "new.ok": "已发布",
+    "new.okSync": "已发布并同步到 Supabase",
+    "new.okLocal": "已保存在本机，云端同步失败：{msg}",
+    "new.geoNo": "这个浏览器不支持定位",
+    "new.geoOk": "已定位，点地图选点",
+    "new.geoErr": "定位失败，可以手动输经纬度",
+    "time.m": "{n} 米",
+    "time.km": "{n} 公里",
+    "time.kmLong": "{n} 公里",
+    "pz.gone": "这道题已经删掉了，回首页看别的吧。"
+  }
+};
+
+let lang = localStorage.getItem("mz_lang") === "en" ? "en" : "zh";
+document.documentElement.lang = lang === "zh" ? "zh-CN" : "en";
+
+function t(key, vars) {
+  let s = (I18N[lang] && I18N[lang][key]) || I18N.en[key] || key;
+  if (vars) s = s.replace(/\{(\w+)\}/g, (m, k) => (vars[k] != null ? vars[k] : m));
+  return s;
+}
+
+const $ = (s, r) => (r || document).querySelector(s);
+const $$ = (s, r) => Array.from((r || document).querySelectorAll(s));
+
+const state = { puzzles: [], map: null, solved: readJSON(KEY.solved, {}), remoteOk: false, lastErr: "", route: "home", del: readJSON(KEY.del, []), filter: tabFromQuery() || localStorage.getItem(KEY.filter) || "open", q: "", sort: sortFromQuery() || localStorage.getItem(KEY.sort) || "new" };
+
+function readJSON(k, def) {
+  try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : def; } catch (e) { return def; }
+}
+function writeJSON(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+function esc(s) {
+  return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+}
+function imgSources(src) {
+  const out = [src];
+  const m = src.match(/^https:\/\/([a-z0-9-]+)\.github\.io\/([^\/]+)\/(.+)$/i);
+  if (m) {
+    const br = "main";
+    out.push("https://cdn.jsdelivr.net/gh/" + m[1] + "/" + m[2] + "@" + br + "/" + m[3]);
+    out.push("https://raw.githubusercontent.com/" + m[1] + "/" + m[2] + "/" + br + "/" + m[3]);
+  }
+  return out;
+}
+function bindImgRetry(img, fallbackAlt) {
+  const src = img.getAttribute("src") || "";
+  const list = imgSources(src);
+  let i = 0, tries = 0;
+  img.onerror = () => {
+    tries++;
+    if (tries % 2 === 0 && i < list.length - 1) i++;
+    if (tries <= 4) {
+      const base = list[i];
+      setTimeout(() => { img.src = base + (base.indexOf("?") >= 0 ? "&" : "?") + "r=" + tries; }, 700 * tries);
+      return;
+    }
+    img.classList.add("img-broken");
+    img.alt = fallbackAlt || "";
+    img.removeAttribute("src");
+  };
+}
+
+function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
+
+const viewEl = $("#viewer");
+const vStage = $("#vstage");
+const vImg = $("#vimg");
+const vZoomLabel = $("#vzoom");
+let vScale = 1, vTx = 0, vTy = 0, vLastDist = 0, vLastTap = 0;
+const vPointers = new Map();
+
+function vApply() {
+  vImg.style.transform = "translate3d(" + vTx + "px," + vTy + "px,0) scale(" + vScale + ")";
+  if (vZoomLabel) vZoomLabel.textContent = Math.round(vScale * 100) + "%";
+}
+function vClamp() {
+  if (vScale <= 1.001) { vScale = 1; vTx = 0; vTy = 0; return; }
+  const r = vStage.getBoundingClientRect();
+  const mx = (r.width * (vScale - 1)) / 2 + 30;
+  const my = (r.height * (vScale - 1)) / 2 + 30;
+  vTx = Math.max(-mx, Math.min(mx, vTx));
+  vTy = Math.max(-my, Math.min(my, vTy));
+}
+function vZoomAt(next, ox, oy) {
+  next = Math.max(1, Math.min(8, next));
+  const k = next / vScale;
+  vTx = ox - (ox - vTx) * k;
+  vTy = oy - (oy - vTy) * k;
+  vScale = next;
+  vClamp();
+  vApply();
+}
+function vCenter() {
+  const r = vStage.getBoundingClientRect();
+  return [r.width / 2, r.height / 2];
+}
+function vReset() { vScale = 1; vTx = 0; vTy = 0; vApply(); }
+function openViewer(src) {
+  if (!src) return;
+  vImg.src = src;
+  vReset();
+  viewEl.classList.add("show");
+  document.body.style.overflow = "hidden";
+}
+function closeViewer() {
+  viewEl.classList.remove("show");
+  document.body.style.overflow = "";
+  vPointers.clear();
+  vLastDist = 0;
+}
+if (viewEl) {
+  $("#vclose").onclick = closeViewer;
+  $("#vin").onclick = () => { const c = vCenter(); vZoomAt(vScale * 1.6, c[0], c[1]); };
+  $("#vout").onclick = () => { const c = vCenter(); vZoomAt(vScale / 1.6, c[0], c[1]); };
+  $("#vreset").onclick = vReset;
+
+  let vPinched = false;
+  vStage.addEventListener("pointerdown", e => {
+    if (vPointers.size === 0) vPinched = false;
+    if (vPointers.size < 2) vStage.setPointerCapture(e.pointerId);
+    vPointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (vPointers.size === 2) {
+      vPinched = true;
+      const p = Array.from(vPointers.values());
+      vLastDist = Math.hypot(p[0].x - p[1].x, p[0].y - p[1].y);
+    }
+  });
+  vStage.addEventListener("pointermove", e => {
+    const prev = vPointers.get(e.pointerId);
+    if (!prev) return;
+    vPointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (vPointers.size >= 2) {
+      const p = Array.from(vPointers.values());
+      const d = Math.hypot(p[0].x - p[1].x, p[0].y - p[1].y);
+      if (vLastDist > 0 && d > 0) {
+        const r = vStage.getBoundingClientRect();
+        const ox = (p[0].x + p[1].x) / 2 - r.left - r.width / 2;
+        const oy = (p[0].y + p[1].y) / 2 - r.top - r.height / 2;
+        vZoomAt(vScale * (d / vLastDist), ox, oy);
+      }
+      vLastDist = d;
+      return;
+    }
+    if (vScale > 1) {
+      vTx += e.clientX - prev.x;
+      vTy += e.clientY - prev.y;
+      vClamp();
+      vApply();
+    }
+  });
+  const vEnd = e => {
+    vPointers.delete(e.pointerId);
+    if (vPointers.size < 2) vLastDist = 0;
+  };
+  vStage.addEventListener("pointerup", vEnd);
+  vStage.addEventListener("pointercancel", vEnd);
+  vStage.addEventListener("wheel", e => {
+    e.preventDefault();
+    const r = vStage.getBoundingClientRect();
+    const ox = e.clientX - r.left - r.width / 2;
+    const oy = e.clientY - r.top - r.height / 2;
+    vZoomAt(vScale * (e.deltaY < 0 ? 1.18 : 1 / 1.18), ox, oy);
+  }, { passive: false });
+  vStage.addEventListener("dblclick", e => {
+    const r = vStage.getBoundingClientRect();
+    const ox = e.clientX - r.left - r.width / 2;
+    const oy = e.clientY - r.top - r.height / 2;
+    if (vScale > 1.05) vReset();
+    else vZoomAt(3, ox, oy);
+  });
+  vStage.addEventListener("pointerup", e => {
+    if (vPinched) { vLastTap = 0; return; }
+    if (vPointers.size > 0) return;
+    if (vScale > 1.05) return;
+    const now = Date.now();
+    if (now - vLastTap < 320) {
+      const r = vStage.getBoundingClientRect();
+      const ox = e.clientX - r.left - r.width / 2;
+      const oy = e.clientY - r.top - r.height / 2;
+      vZoomAt(3, ox, oy);
+      vLastTap = 0;
+    } else {
+      vLastTap = now;
+    }
+  });
+}
+
+let toastTimer = null;
+function toast(msg) {
+  const el = $("#toast");
+  el.textContent = msg;
+  el.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove("show"), 2800);
+}
+
+const toRad = d => d * Math.PI / 180;
+function bearingOf(a, b) {
+  const r = Math.PI / 180;
+  const y = Math.sin((b[1] - a[1]) * r) * Math.cos(b[0] * r);
+  const x = Math.cos(a[0] * r) * Math.sin(b[0] * r) - Math.sin(a[0] * r) * Math.cos(b[0] * r) * Math.cos((b[1] - a[1]) * r);
+  const deg = (Math.atan2(y, x) / r + 360) % 360;
+  return deg;
+}
+
+function dirKey(deg) {
+  const keys = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"];
+  return keys[Math.round(deg / 45) % 8];
+}
+
+function dist(a, b) {
+  const R = 6371008.8;
+  const p1 = toRad(a[0]), p2 = toRad(b[0]);
+  const dp = toRad(b[0] - a[0]), dl = toRad(b[1] - a[1]);
+  const h = Math.sin(dp / 2) ** 2 + Math.cos(p1) * Math.cos(p2) * Math.sin(dl / 2) ** 2;
+  return 2 * R * Math.asin(Math.min(1, Math.sqrt(h)));
+}
+function fmtR(r) {
+  const v = +r;
+  if (v >= 1000) return t("time.km", { n: (v % 1000 === 0 ? v / 1000 : (v / 1000).toFixed(1)) });
+  return t("time.m", { n: Math.round(v) });
+}
+function fmtDist(m) {
+  if (m < 1000) return t("time.m", { n: Math.round(m) });
+  if (m < 10000) return t("time.km", { n: (m / 1000).toFixed(2) });
+  return t("time.kmLong", { n: Math.round(m / 1000) });
+}
+function outOfChina(lat, lng) {
+  return lng < 72.004 || lng > 137.8347 || lat < 0.8293 || lat > 55.8271;
+}
+function wgsToGcj(lat, lng) {
+  if (outOfChina(lat, lng)) return [lat, lng];
+  const a = 6378245.0, ee = 0.00669342162296594323;
+  let dLat = tLat(lng - 105, lat - 35);
+  let dLng = tLng(lng - 105, lat - 35);
+  const radLat = toRad(lat);
+  let magic = Math.sin(radLat);
+  magic = 1 - ee * magic * magic;
+  const sq = Math.sqrt(magic);
+  dLat = (dLat * 180) / ((a * (1 - ee)) / (magic * sq) * Math.PI);
+  dLng = (dLng * 180) / (a / sq * Math.cos(radLat) * Math.PI);
+  return [lat + dLat, lng + dLng];
+}
+function gcjToWgs(lat, lng) {
+  if (outOfChina(lat, lng)) return [lat, lng];
+  const g = wgsToGcj(lat, lng);
+  return [lat * 2 - g[0], lng * 2 - g[1]];
+}
+function tiffParse(dv, t) {
+  const out = { gpsTag: false, gps: null, note: "" };
+  try {
+    if (t < 0 || t + 8 > dv.byteLength) { out.note = "块太短"; return out; }
+    const le = dv.getUint16(t) === 0x4949;
+    if (dv.getUint16(t + 2, le) !== 42) { out.note = "TIFF 头异常"; return out; }
+    const u16 = o => (o + 2 <= dv.byteLength ? dv.getUint16(o, le) : null);
+    const u32 = o => (o + 4 <= dv.byteLength ? dv.getUint32(o, le) : null);
+    const ifd0 = t + u32(t + 4);
+    const readIfd = start => {
+      const n = u16(start);
+      if (n === null || n > 3000) return [];
+      const arr = [];
+      for (let i = 0; i < n; i++) {
+        const e = start + 2 + i * 12;
+        if (e + 12 > dv.byteLength) break;
+        arr.push({ tag: dv.getUint16(e, le), type: dv.getUint16(e + 2, le), cnt: dv.getUint32(e + 4, le), vp: e + 8 });
+      }
+      return arr;
+    };
+    const tsize = ty => ({ 1: 1, 2: 1, 3: 2, 4: 4, 5: 8, 6: 1, 7: 1, 8: 2, 9: 4, 10: 8, 11: 4, 12: 8 }[ty] || 1);
+    const entries = readIfd(ifd0);
+    let gpsPtr = 0, exifPtr = 0;
+    for (const e of entries) {
+      if (e.tag === 0x8825) gpsPtr = dv.getUint32(e.vp, le);
+      if (e.tag === 0x8769) exifPtr = dv.getUint32(e.vp, le);
+    }
+    if (!gpsPtr && exifPtr) {
+      for (const e of readIfd(t + exifPtr)) if (e.tag === 0x8825) gpsPtr = dv.getUint32(e.vp, le);
+    }
+    if (!gpsPtr) { out.note = "没有 GPS 指针"; return out; }
+    out.gpsTag = true;
+    const vals = {}, raws = {};
+    for (const e of readIfd(t + gpsPtr)) {
+      const size = tsize(e.type) * e.cnt;
+      const base = size <= 4 ? e.vp : t + dv.getUint32(e.vp, le);
+      if (e.type === 2) {
+        let str = "";
+        for (let k = 0; k < e.cnt && base + k < dv.byteLength; k++) {
+          const c = dv.getUint8(base + k);
+          if (!c) break;
+          str += String.fromCharCode(c);
+        }
+        vals[e.tag] = str;
+      } else if ((e.type === 5 || e.type === 10) && e.cnt >= 2 && e.cnt <= 6) {
+        const arr = [], raw = [];
+        let zero = false;
+        const want = Math.min(e.cnt, 3);
+        for (let k = 0; k < want; k++) {
+          const o = base + k * 8;
+          if (o + 8 > dv.byteLength) break;
+          const num = e.type === 5 ? dv.getUint32(o, le) : dv.getInt32(o, le);
+          const den = e.type === 5 ? dv.getUint32(o + 4, le) : dv.getInt32(o + 4, le);
+          raw.push(num + "/" + den);
+          if (!den) zero = true;
+          arr.push(den ? num / den : NaN);
+        }
+        if (zero) out.note = "GPS 分母为 0（原始值 " + raw.join(" ") + "）";
+        if (arr.length >= 2 && !zero) {
+          vals[e.tag] = arr;
+          raws[e.tag] = raw.join(" ") + " 类型" + e.type;
+        }
+      } else if (e.type === 3 && e.cnt >= 2 && e.cnt <= 6) {
+        const arr = [];
+        const want = Math.min(e.cnt, 3);
+        for (let k = 0; k < want; k++) {
+          const o = base + k * 2;
+          if (o + 2 > dv.byteLength) break;
+          arr.push(dv.getUint16(o, le));
+        }
+        if (arr.length >= 2) vals[e.tag] = arr;
+      }
+    }
+    const la = vals[2], ln = vals[4];
+    if (!la || !ln) { out.note = out.note || "GPS 段缺经纬度标签"; return out; }
+    const dms = a => a.length >= 3 ? a[0] + a[1] / 60 + a[2] / 3600 : a[0] + a[1] / 60;
+    let lat = dms(la);
+    let lng = dms(ln);
+    if (String(vals[1] || "N").toUpperCase().charAt(0) === "S") lat = -lat;
+    if (String(vals[3] || "E").toUpperCase().charAt(0) === "W") lng = -lng;
+    if (!isFinite(lat) || !isFinite(lng)) { out.note = "坐标不是有效数字"; return out; }
+    if (Math.abs(lat) > 90 || Math.abs(lng) > 180) { out.note = "坐标超出范围"; return out; }
+    if (Math.abs(lat) < 1e-7 && Math.abs(lng) < 1e-7) {
+      out.note = "坐标是 0,0（原始值 纬 " + (raws[2] || "无") + " / 经 " + (raws[4] || "无") + "）";
+      return out;
+    }
+    out.gps = { lat: +lat.toFixed(6), lng: +lng.toFixed(6) };
+    return out;
+  } catch (err) {
+    out.note = "解析出错";
+    return out;
+  }
+}
+
+function tiffAt(dv, t) {
+  const r = tiffParse(dv, t);
+  return r.gpsTag ? r : null;
+}
+
+function xmpGps(bytes) {
+  const n = Math.min(bytes.length, 1536 * 1024);
+  let str = "";
+  for (let i = 0; i < n; i++) str += String.fromCharCode(bytes[i]);
+  const attr = name => {
+    const re = new RegExp("(?:^|[^A-Za-z0-9])(?:[\\w.-]+:)?" + name + "\\s*=\\s*(?:\"([^\"]*)\"|'([^']*)')", "i");
+    const m = str.match(re);
+    if (!m) return null;
+    return m[1] !== undefined ? m[1] : m[2];
+  };
+  const dms = v => {
+    if (!v) return null;
+    const ref = (v.match(/[NSEW]\s*$/i) || [""])[0].trim().toUpperCase();
+    const parts = v.replace(/[^0-9.,\s-]/g, " ").trim().split(/[,\s]+/).map(Number).filter(x => isFinite(x));
+    if (!parts.length) return null;
+    let val = parts[0];
+    if (parts.length >= 3) val = parts[0] + parts[1] / 60 + parts[2] / 3600;
+    else if (parts.length === 2) val = parts[0] + parts[1] / 60;
+    return { val: val, ref: ref };
+  };
+  let a = dms(attr("GPSLatitude"));
+  let b = dms(attr("GPSLongitude"));
+  if (!a || !b) {
+    const trip = str.match(/[>\s]([0-9]{1,3}\s*,\s*[0-9.]+\s*,\s*[0-9.]+\s*[NSEW]?)\s*</i);
+    const trip2 = str.match(/[>\s]([0-9]{1,3}\s*,\s*[0-9.]+\s*,\s*[0-9.]+\s*[NSEW]?)\s*</gi);
+    if (trip2 && trip2.length >= 2) {
+      a = dms(trip2[0].replace(/^[>\s]+/, "").replace(/<$/, ""));
+      b = dms(trip2[1].replace(/^[>\s]+/, "").replace(/<$/, ""));
+    }
+  }
+  if (!a || !b) return null;
+  let lat = a.val, lng = b.val;
+  const lref = (attr("GPSLatitudeRef") || a.ref || "").trim().toUpperCase();
+  const nref = (attr("GPSLongitudeRef") || b.ref || "").trim().toUpperCase();
+  if (lref.charAt(0) === "S") lat = -Math.abs(lat);
+  if (nref.charAt(0) === "W") lng = -Math.abs(lng);
+  if (!isFinite(lat) || !isFinite(lng)) return null;
+  if (Math.abs(lat) > 90 || Math.abs(lng) > 180) return null;
+  if (Math.abs(lat) < 1e-7 && Math.abs(lng) < 1e-7) return null;
+  return { lat: +lat.toFixed(6), lng: +lng.toFixed(6) };
+}
+
+function scanGps(dv, bytes, from) {
+  const limit = Math.min(bytes.length, 4 * 1024 * 1024) - 16;
+  let firstMiss = null;
+  for (let i = from || 0; i < limit; i++) {
+    const a = bytes[i], b = bytes[i + 1], c = bytes[i + 2], d = bytes[i + 3];
+    const tiffMagic = (a === 0x49 && b === 0x49 && c === 0x2a && d === 0) || (a === 0x4d && b === 0x4d && c === 0 && d === 0x2a);
+    const exifMark = a === 0x45 && b === 0x78 && c === 0x69 && d === 0x66 && bytes[i + 4] === 0 && bytes[i + 5] === 0;
+    if (!tiffMagic && !exifMark) continue;
+    const tries = exifMark ? [6, 4, 8, 10, 12, 14, 18, 22] : [0];
+    for (const off of tries) {
+      const r = tiffAt(dv, i + off);
+      if (r && r.gps) return { hit: r, miss: firstMiss };
+      if (r && !firstMiss) firstMiss = r;
+    }
+    if (exifMark) i += 4;
+  }
+  return { hit: null, miss: firstMiss };
+}
+
+function exifGps(buf) {
+  const dv = new DataView(buf);
+  const bytes = new Uint8Array(buf);
+  const isJpeg = bytes.length > 3 && bytes[0] === 0xff && bytes[1] === 0xd8;
+  let first = null;
+  if (isJpeg) {
+    let off = 2;
+    while (off + 4 <= dv.byteLength) {
+      if (dv.getUint8(off) !== 0xff) { off++; continue; }
+      let marker = dv.getUint8(off + 1);
+      let p = off + 1;
+      while (marker === 0xff && p + 1 < dv.byteLength) { p++; marker = dv.getUint8(p); }
+      if (marker === 0xd8 || marker === 0x01 || (marker >= 0xd0 && marker <= 0xd7)) { off = p + 1; continue; }
+      if (marker === 0xda || marker === 0xd9) break;
+      if (p + 3 > dv.byteLength) break;
+      const size = dv.getUint16(p + 1);
+      if (size < 2) break;
+      if (marker === 0xe1 && p + 8 <= dv.byteLength) {
+        const sg = p + 3;
+        if (dv.getUint32(sg) === 0x45786966 && dv.getUint16(sg + 4) === 0) {
+          for (const t of [sg + 6, sg + 10, sg + 4]) {
+            const r = tiffAt(dv, t);
+            if (r && r.gps) return { hasExif: true, gpsTag: true, gps: r.gps, note: "" };
+            if (r && !first) first = r;
+          }
+        } else {
+          const r = tiffAt(dv, sg);
+          if (r && r.gps) return { hasExif: true, gpsTag: true, gps: r.gps, note: "" };
+          if (r && !first) first = r;
+        }
+      }
+      off = p + 1 + size;
+    }
+  }
+  if (!first) {
+    const sc = scanGps(dv, bytes, 0);
+    if (sc.hit) return { hasExif: true, gpsTag: true, gps: sc.hit.gps, note: "" };
+    if (sc.miss) first = sc.miss;
+  }
+  const x = xmpGps(bytes);
+  if (x) return { hasExif: true, gpsTag: true, gps: x, note: "" };
+  if (first) return { hasExif: true, gpsTag: first.gpsTag, gps: first.gps, note: first.note };
+  return { hasExif: false, gpsTag: false, gps: null, note: isJpeg ? "JPEG 里没有 EXIF 段" : "文件里没有 EXIF 段" };
+}
+function fileFormat(bytes) {
+  if (bytes.length > 3 && bytes[0] === 0xff && bytes[1] === 0xd8) return "JPEG";
+  if (bytes.length > 4 && bytes[0] === 0x89 && bytes[1] === 0x50 && bytes[2] === 0x4e && bytes[3] === 0x47) return "PNG";
+  if (bytes.length > 12 && bytes[0] === 0x52 && bytes[1] === 0x49 && bytes[2] === 0x46 && bytes[3] === 0x46 && bytes[8] === 0x57 && bytes[9] === 0x45 && bytes[10] === 0x42 && bytes[11] === 0x50) return "WebP";
+  if (bytes.length > 12 && bytes[4] === 0x66 && bytes[5] === 0x74 && bytes[6] === 0x79 && bytes[7] === 0x70) return "HEIC";
+  if (bytes.length > 3 && bytes[0] === 0x47 && bytes[1] === 0x49 && bytes[2] === 0x46) return "GIF";
+  if (bytes.length > 2 && bytes[0] === 0x42 && bytes[1] === 0x4d) return "BMP";
+  return "未知格式";
+}
+
+async function fileGps(file) {
+  let buf = null;
+  try {
+    if (file.arrayBuffer) buf = await file.arrayBuffer();
+  } catch (e) {}
+  if (!buf) {
+    buf = await new Promise(resolve => {
+      const fr = new FileReader();
+      fr.onload = () => resolve(fr.result);
+      fr.onerror = () => resolve(null);
+      fr.readAsArrayBuffer(file);
+    });
+  }
+  if (!buf) return null;
+  try {
+    const r = exifGps(buf);
+    r.fmt = fileFormat(new Uint8Array(buf));
+    return r;
+  } catch (e) {
+    return { hasExif: false, gpsTag: false, gps: null, note: "读文件失败", fmt: "未知格式" };
+  }
+}
+
+function tLat(x, y) {
+  let r = -100 + 2 * x + 3 * y + 0.2 * y * y + 0.1 * x * y + 0.2 * Math.sqrt(Math.abs(x));
+  r += (20 * Math.sin(6 * x * Math.PI) + 20 * Math.sin(2 * x * Math.PI)) * 2 / 3;
+  r += (20 * Math.sin(y * Math.PI) + 40 * Math.sin(y / 3 * Math.PI)) * 2 / 3;
+  r += (160 * Math.sin(y / 12 * Math.PI) + 320 * Math.sin(y * Math.PI / 30)) * 2 / 3;
+  return r;
+}
+function tLng(x, y) {
+  let r = 300 + x + 2 * y + 0.1 * x * x + 0.1 * x * y + 0.1 * Math.sqrt(Math.abs(x));
+  r += (20 * Math.sin(6 * x * Math.PI) + 20 * Math.sin(2 * x * Math.PI)) * 2 / 3;
+  r += (20 * Math.sin(x * Math.PI) + 40 * Math.sin(x / 3 * Math.PI)) * 2 / 3;
+  r += (150 * Math.sin(x / 12 * Math.PI) + 300 * Math.sin(x / 30 * Math.PI)) * 2 / 3;
+  return r;
+}
+
+function loadScript(src, timeout) {
+  return new Promise((resolve, reject) => {
+    const s = document.createElement("script");
+    s.src = src;
+    s.async = true;
+    let done = false;
+    s.onload = () => { done = true; resolve(); };
+    s.onerror = () => { if (!done) reject(new Error("load fail " + src)); };
+    document.head.appendChild(s);
+    setTimeout(() => { if (!done) reject(new Error("timeout " + src)); }, timeout || 12000);
+  });
+}
+function loadCss(href) {
+  return new Promise(resolve => {
+    const l = document.createElement("link");
+    l.rel = "stylesheet";
+    l.href = href;
+    l.onload = () => resolve();
+    l.onerror = () => resolve();
+    document.head.appendChild(l);
+  });
+}
+async function loadLeaflet() {
+  if (window.L) return true;
+  const pairs = [
+    ["https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css", "https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"],
+    ["https://unpkg.com/leaflet@1.9.4/dist/leaflet.css", "https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"],
+    ["https://fastly.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css", "https://fastly.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"]
+  ];
+  for (const [css, js] of pairs) {
+    try {
+      await loadCss(css);
+      await loadScript(js);
+      if (window.L) return true;
+    } catch (e) {}
+  }
+  return false;
+}
+
+function gcj(lat, lng) { return wgsToGcj(lat, lng); }
+
+async function createMap(host, opts) {
+  const ok = await loadLeaflet();
+  if (!ok) {
+    host.innerHTML = '<div class="map-fallback">' + esc(t("map.fail")) + '</div>';
+    return null;
+  }
+  const L = window.L;
+  const start = opts.center || [34.5, 108.9];
+  const map = L.map(host, { zoomControl: true, attributionControl: false, worldCopyJump: true })
+    .setView(gcj(start[0], start[1]), opts.zoom || 4);
+  const layers = {};
+  let mode = "std";
+  let tile = L.tileLayer(TILES.std, { subdomains: "1234", maxZoom: 18, minZoom: 3 }).addTo(map);
+
+  const safeInvalidate = () => {
+    try { if (map._loaded && map.getContainer() && document.body.contains(map.getContainer())) map.invalidateSize(); } catch (e) {}
+  };
+  const api = {
+    raw: map,
+    setMode(m) {
+      if (m === mode) return;
+      mode = m;
+      map.removeLayer(tile);
+      tile = L.tileLayer(TILES[m], { subdomains: "1234", maxZoom: 18, minZoom: 3 }).addTo(map);
+    },
+    marker(key, lat, lng, color) {
+      api.remove(key);
+      const g = gcj(lat, lng);
+      layers[key] = L.circleMarker([g[0], g[1]], {
+        radius: 8, color: "#ffffff", weight: 2.5, fillColor: color || "#ffd166", fillOpacity: 1
+      }).addTo(map);
+    },
+    remove(key) { if (layers[key]) { map.removeLayer(layers[key]); delete layers[key]; } },
+    circle(key, lat, lng, radius, color) {
+      api.remove(key);
+      const g = gcj(lat, lng);
+      layers[key] = L.circle([g[0], g[1]], {
+        radius: radius, color: color || "#3ddc97", weight: 2, opacity: .85,
+        fillColor: color || "#3ddc97", fillOpacity: .1, dashArray: "5 7"
+      }).addTo(map);
+    },
+    line(key, a, b, color) {
+      api.remove(key);
+      const ga = gcj(a[0], a[1]), gb = gcj(b[0], b[1]);
+      layers[key] = L.polyline([[ga[0], ga[1]], [gb[0], gb[1]]], {
+        color: color || "#8ba0b6", weight: 2, dashArray: "6 8", opacity: .9
+      }).addTo(map);
+    },
+    panTo(lat, lng, zoom) {
+      const g = gcj(lat, lng);
+      map.setView([g[0], g[1]], zoom || Math.max(map.getZoom(), 12), { animate: true });
+    },
+    fit(points) {
+      const pts = points.map(p => { const g = gcj(p[0], p[1]); return [g[0], g[1]]; });
+      if (!pts.length) return;
+      map.fitBounds(L.latLngBounds(pts), { padding: [50, 50], maxZoom: 15 });
+    },
+    resize() { setTimeout(safeInvalidate, 80); },
+    onPick(fn) {
+      map.on("click", e => {
+        const w = gcjToWgs(e.latlng.lat, e.latlng.lng);
+        fn(w[0], w[1]);
+      });
+    },
+    destroy() { try { map.remove(); } catch (e) {} }
+  };
+  setTimeout(safeInvalidate, 120);
+  return api;
+}
+
+function mergeLists(remote, local) {
+  const seen = new Set();
+  const out = [];
+  remote.forEach(p => { if (p && p.id && !seen.has(p.id)) { seen.add(p.id); out.push(p); } });
+  local.forEach(p => { if (p && p.id && !seen.has(p.id)) { seen.add(p.id); out.push(p); } });
+  return out.filter(p => p.img && typeof p.lat === "number" && typeof p.lng === "number");
+}
+
+function sbReady() { return !!(SB.url && SB.key); }
+function sbSession() {
+  const s = readJSON(KEY.sb, null);
+  return s && s.access_token ? s : null;
+}
+function isAdmin() { return !!sbSession(); }
+let sbRefreshing = null;
+async function sbEnsure() {
+  const s = sbSession();
+  if (!s) return null;
+  if (s.expires_at && Date.now() < s.expires_at - 120000) return s;
+  if (!s.refresh_token) { sbSignOut(); toast(t("lg.expired")); return null; }
+  if (!sbRefreshing) {
+    sbRefreshing = (async () => {
+      try {
+        const r = await fetch(SB.url + "/auth/v1/token?grant_type=refresh_token", {
+          method: "POST",
+          headers: { apikey: SB.key, "Content-Type": "application/json" },
+          body: JSON.stringify({ refresh_token: s.refresh_token })
+        });
+        const j = await r.json();
+        if (!r.ok || !j.access_token) { sbSignOut(); toast(t("lg.expired")); return null; }
+        const next = { access_token: j.access_token, refresh_token: j.refresh_token || s.refresh_token, expires_at: Date.now() + (j.expires_in || 3600) * 1000 };
+        writeJSON(KEY.sb, next);
+        return next;
+      } catch (e) {
+        return s;
+      } finally {
+        sbRefreshing = null;
+      }
+    })();
+  }
+  return await sbRefreshing;
+}
+function sbSignOut() { localStorage.removeItem(KEY.sb); }
+async function sbJson(url, opts, ms) {
+  let lastErr = null;
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const ctl = new AbortController();
+    const timer = setTimeout(() => ctl.abort(), ms || 15000);
+    try {
+      const r = await fetch(url, Object.assign({}, opts, { signal: ctl.signal }));
+      clearTimeout(timer);
+      return r;
+    } catch (e) {
+      clearTimeout(timer);
+      lastErr = e;
+      if (attempt === 0) continue;
+      throw new Error(e && e.name === "AbortError" ? t("lg.timeout") : t("lg.net"));
+    }
+  }
+  throw lastErr || new Error(t("lg.net"));
+}
+async function sbSignIn(email, pass) {
+  const r = await sbJson(SB.url + "/auth/v1/token?grant_type=password", {
+    method: "POST",
+    headers: { apikey: SB.key, "Content-Type": "application/json" },
+    body: JSON.stringify({ email: email, password: pass })
+  }, 20000);
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok || !j.access_token) {
+    const msg = j.error_description || j.msg || j.message || ("HTTP " + r.status);
+    throw new Error(r.status === 400 || r.status === 401 ? t("lg.err") : t("lg.srv", { msg: msg }));
+  }
+  writeJSON(KEY.sb, {
+    access_token: j.access_token,
+    refresh_token: j.refresh_token,
+    expires_at: Date.now() + (j.expires_in || 3600) * 1000
+  });
+  return true;
+}
+async function sbFetch(path, opts) {
+  const o = opts || {};
+  const h = Object.assign({ apikey: SB.key }, o.headers || {});
+  const s = await sbEnsure();
+  if (s && s.access_token) h.Authorization = "Bearer " + s.access_token;
+  o.headers = h;
+  const writing = o.method && String(o.method).toUpperCase() !== "GET";
+  const guestOk = /\/rpc\//.test(path);
+  if (writing && !guestOk && !(s && s.access_token)) {
+    sbSignOut();
+    throw new Error(t("lg.needLogin"));
+  }
+  const r = await fetch(SB.url + path, o);
+  if (!r.ok && r.status < 500) {
+    const peek = await r.clone().text().catch(() => "");
+    if (/row-level security|AccessDenied|"statusCode":"40[13]"/.test(peek) && sbSession()) {
+      sbSignOut();
+      toast(t("lg.expired"));
+      setTimeout(() => { try { render(true); } catch (e) {} }, 0);
+      throw new Error(t("lg.needLogin"));
+    }
+  }
+  if (r.status === 401 && sbSession()) {
+    sbSignOut();
+    toast(t("lg.expired"));
+    setTimeout(() => { try { render(true); } catch (e) {} }, 0);
+  }
+  return r;
+}
+const RMARK = /\[\[r:(\d+)\]\]\s*$/;
+function splitNote(note) {
+  const s = String(note || "");
+  const m = s.match(RMARK);
+  if (!m) return { note: s, radius: null };
+  return { note: s.replace(RMARK, "").replace(/\s+$/, ""), radius: +m[1] };
+}
+function rowToPuzzle(r) {
+  const sn = splitNote(r.note);
+  const p = {
+    id: r.id,
+    img: r.img || "",
+    lat: +r.lat,
+    lng: +r.lng,
+    title: r.title || "",
+    note: sn.note,
+    created: +r.created || 0,
+    radius: sn.radius ? radiusOf({ radius: sn.radius }) : radiusOf(r)
+  };
+  const local = state.solved && state.solved[r.id];
+  if (r.solved || local) {
+    p.solved = true;
+    p.solvedAt = +r.solved_at || +local || Date.now();
+    p.pendingSolve = !r.solved;
+  }
+  return p;
+}
+function puzzleToRow(p) {
+  const row = {
+    id: p.id,
+    img: p.img,
+    lat: p.lat,
+    lng: p.lng,
+    title: p.title || "",
+    note: p.note || "",
+    created: p.created || Date.now(),
+    solved: !!p.solved,
+    solved_at: p.solved ? (p.solvedAt || Date.now()) : null
+  };
+  const R = radiusOf(p);
+  if (radiusColOk !== false) row.radius = R;
+  else if (R !== RADIUS) row.note = (row.note ? row.note + "\n" : "") + "[[r:" + R + "]]";
+  return row;
+}
+async function sbErr(r) {
+  let txt = "";
+  try { txt = await r.text(); } catch (e) {}
+  return new Error(r.status + " " + txt.slice(0, 120));
+}
+
+async function fetchRemote() {
+  const r = await sbFetch("/rest/v1/puzzles?select=*&order=created.asc");
+  if (!r.ok) throw await sbErr(r);
+  const data = await r.json();
+  return Array.isArray(data) ? data.map(rowToPuzzle) : null;
+}
+
+async function addPuzzle(p) {
+  const r = await sbFetch("/rest/v1/puzzles", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Prefer: "return=minimal" },
+    body: JSON.stringify([puzzleToRow(p)])
+  });
+  if (!r.ok) throw await sbErr(r);
+  state.remoteOk = true;
+}
+
+async function updatePuzzle(p) {
+  const body = { img: p.img, lat: p.lat, lng: p.lng, title: p.title || "", note: p.note || "" };
+  const R = radiusOf(p);
+  if (radiusColOk !== false) body.radius = R;
+  else if (R !== RADIUS) body.note = (body.note ? body.note + "\n" : "") + "[[r:" + R + "]]";
+  const r = await sbFetch("/rest/v1/puzzles?id=eq." + encodeURIComponent(p.id), {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json", Prefer: "return=minimal" },
+    body: JSON.stringify(body)
+  });
+  if (!r.ok) throw await sbErr(r);
+  state.remoteOk = true;
+}
+
+function sbObjectPath(url) {
+  const m = String(url || "").match(/\/storage\/v1\/object\/public\/[^/]+\/([^?#]+)/);
+  return m ? decodeURIComponent(m[1]) : null;
+}
+
+async function deleteStorageObject(url) {
+  const path = sbObjectPath(url);
+  if (!path) return false;
+  const r = await sbFetch("/storage/v1/object/" + SB.bucket, {
+    method: "DELETE",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ prefixes: [path] })
+  });
+  if (!r.ok) return false;
+  const j = await r.json().catch(() => null);
+  if (Array.isArray(j)) return j.length > 0;
+  return true;
+}
+
+async function deletePuzzle(id, img) {
+  const r = await sbFetch("/rest/v1/puzzles?id=eq." + encodeURIComponent(id), { method: "DELETE" });
+  if (!r.ok) throw await sbErr(r);
+  state.remoteOk = true;
+  let imgOk = true;
+  if (sbObjectPath(img)) {
+    try { imgOk = await deleteStorageObject(img); } catch (e) { imgOk = false; }
+  }
+  return imgOk;
+}
+
+async function patchSolved(id, solved) {
+  const r = await sbFetch("/rest/v1/puzzles?id=eq." + encodeURIComponent(id), {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json", Prefer: "return=minimal" },
+    body: JSON.stringify({ solved: !!solved, solved_at: solved ? Date.now() : null })
+  });
+  if (!r.ok) throw await sbErr(r);
+  state.remoteOk = true;
+}
+
+async function saveLocal() { writeJSON(KEY.puzzles, state.puzzles); }
+
+async function removePuzzle(id) {
+  const before = state.puzzles;
+  const target = state.puzzles.find(p => p.id === id);
+  state.puzzles = state.puzzles.filter(p => p.id !== id);
+  delete state.solved[id];
+  writeJSON(KEY.solved, state.solved);
+  await saveLocal();
+  if (!sbReady()) return;
+  try {
+    const imgOk = await deletePuzzle(id, target && target.img);
+    return imgOk;
+  } catch (e) { state.puzzles = before; await saveLocal(); throw e; }
+}
+
+async function markSolved(id) {
+  const p = state.puzzles.find(x => x.id === id);
+  if (!p || p.solved) return;
+  p.solved = true;
+  p.solvedAt = Date.now();
+  await saveLocal();
+  try {
+    const r = await sbFetch("/rest/v1/rpc/mark_solved", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ p_id: id })
+    });
+    if (r.ok) state.remoteOk = true;
+  } catch (e) {}
+}
+
+async function markUnsolved(id) {
+  const p = state.puzzles.find(x => x.id === id);
+  if (!p || !p.solved) return;
+  delete p.solved;
+  delete p.solvedAt;
+  await saveLocal();
+  try { await patchSolved(id, false); } catch (e) {}
+}
+function saveSolved() { writeJSON(KEY.solved, state.solved); }
+
+async function syncRemote() {
+  if (!sbReady()) return;
+  try {
+    const remote = await fetchRemote();
+    if (remote) {
+      state.puzzles = remote;
+      await saveLocal();
+      state.remoteOk = true;
+      remote.filter(x => x.pendingSolve).forEach(x => {
+        x.pendingSolve = false;
+        sbFetch("/rest/v1/rpc/mark_solved", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ p_id: x.id })
+        }).catch(() => {});
+      });
+      state.lastErr = "";
+    }
+  } catch (e) {
+    state.remoteOk = false;
+    state.lastErr = (e && (e.message || e.name)) || String(e);
+  }
+}
+
+function tryText(n) {
+  return n === 1 ? t("pz.tryOne") : t("pz.tryMany", { n: n });
+}
+function puzzleIndex(id) { return state.puzzles.findIndex(p => p.id === id); }
+function puzzleTitle(p) {
+  return p.title || t("pz.fallback", { n: puzzleIndex(p.id) + 1 });
+}
+
+function setLang(next) {
+  lang = next === "zh" ? "zh" : "en";
+  localStorage.setItem(KEY.lang, lang);
+  document.documentElement.lang = lang === "zh" ? "zh-CN" : "en";
+  render(true);
+}
+
+function renderHeader() {
+  const admin = isAdmin();
+  const route = state.route;
+  const brand = $(".brand");
+  if (brand) brand.setAttribute("href", HOME_HREF);
+  $("#nav").innerHTML =
+    '<a href="' + HOME_HREF + '" class="' + (route === "home" ? "on" : "") + '">' + esc(t("nav.home")) + '</a>' +
+    '<a href="' + DOC_HREF + '">' + esc(t("nav.doc")) + '</a>' +
+    (admin ? '<a href="' + ADM_HREF + '" class="' + (route === "admin" || route === "new" || route === "edit" ? "on" : "") + '">' + esc(t("nav.admin")) + '</a>' : '');
+  const act = $("#actions");
+  act.innerHTML = '<button class="lang-btn" id="btnLang">' + (lang === "zh" ? "EN" : "中文") + '</button>' +
+    (admin
+      ? '<span class="tag ok">' + esc(t("auth.done")) + '</span><button class="btn ghost sm" id="btnOut">' + esc(t("auth.logout")) + '</button>'
+      : '<button class="btn blue sm" id="btnLogin">' + esc(t("auth.login")) + '</button>');
+  $("#btnLang").onclick = () => setLang(lang === "zh" ? "en" : "zh");
+  if (admin) {
+    $("#btnOut").onclick = () => {
+      sbSignOut();
+      toast(t("auth.bye"));
+      const rr = parseRoute();
+      if (rr.name === "new" || rr.name === "edit") goAdmin();
+      else render(true);
+    };
+  } else {
+    $("#btnLogin").onclick = openLogin;
+  }
+}
+
+function renderLoginBox(keepUser) {
+  const box = $("#loginBox");
+  const prevUser = keepUser && $("#lgUser") ? $("#lgUser").value : "";
+  box.innerHTML =
+    '<h2>' + esc(t("lg.title")) + '</h2>' +
+    '<p class="sub">' + esc(t("lg.sub")) + '</p>' +
+    '<div class="field"><label>' + esc(t("lg.user")) + '</label>' +
+    '<input type="text" id="lgUser" autocomplete="username" spellcheck="false" placeholder="' + esc(t("lg.userPh")) + '"></div>' +
+    '<div class="field"><label>' + esc(t("lg.pass")) + '</label>' +
+    '<input type="password" id="lgPass" autocomplete="current-password"></div>' +
+    '<div class="err" id="lgErr"></div>' +
+    '<div class="row"><button class="btn" id="lgGo" style="flex:1">' + esc(t("lg.go")) + '</button>' +
+    '<button class="btn ghost" id="lgCancel">' + esc(t("lg.cancel")) + '</button></div>';
+  if (prevUser) $("#lgUser").value = prevUser;
+  $("#lgGo").onclick = tryLogin;
+  $("#lgCancel").onclick = closeLogin;
+  $("#lgUser").addEventListener("keydown", e => { if (e.key === "Enter") tryLogin(); });
+  $("#lgPass").addEventListener("keydown", e => { if (e.key === "Enter") tryLogin(); });
+}
+
+function openLogin() {
+  renderLoginBox(false);
+  $("#loginOverlay").classList.add("show");
+  setTimeout(() => { const el = $("#lgUser"); if (el) el.focus(); }, 60);
+}
+function closeLogin() { $("#loginOverlay").classList.remove("show"); }
+
+async function tryLogin() {
+  const u = ($("#lgUser").value || "").trim();
+  const p = $("#lgPass").value || "";
+  const btn = $("#lgGo");
+  if (!u || !p) { $("#lgErr").textContent = t("lg.err"); return; }
+  if (btn) { btn.disabled = true; btn.textContent = t("lg.going"); }
+  try {
+    await sbSignIn(u, p);
+    closeLogin();
+    toast(t("auth.ok"));
+    await syncRemote();
+    render(true);
+  } catch (e) {
+    $("#lgErr").textContent = t("lg.err");
+    if (btn) { btn.disabled = false; btn.textContent = t("lg.go"); }
+  }
+}
+
+function viewHome(app) {
+  const solvedCount = state.puzzles.filter(p => p.solved).length;
+  const cardOf = p =>
+    '<a class="card' + (p.solved ? ' done' : '') + '" href="' + APP_BASE + 'p/' + encodeURIComponent(p.id) + '">' +
+      '<div class="thumb">' +
+      '<span class="badge' + (p.solved ? ' done' : '') + '">' + esc(p.solved ? t("badge.done") : t("badge.puzzle")) + '</span>' +
+      '<img src="' + esc(p.img) + '" alt="" referrerpolicy="no-referrer" loading="lazy">' +
+      '</div>' +
+      '<div class="body"><h3>' + esc(puzzleTitle(p)) + '</h3>' +
+      (p.note ? '<p class="note">' + esc(p.note) + '</p>' : '') +
+      '<div class="foot">' + esc(p.solved ? t("home.cardDone") : t("home.card")) + '</div></div>' +
+    '</a>';
+  const paint = () => {
+    const box = $("#gridBox");
+    if (!box) return;
+    const q = (state.q || "").trim().toLowerCase();
+    const inTab = p => state.filter === "all" ? true : state.filter === "done" ? p.solved : !p.solved;
+    const hitQ = p => !q || (puzzleTitle(p) + " " + (p.note || "")).toLowerCase().indexOf(q) >= 0;
+    const list = state.puzzles.filter(p => inTab(p) && hitQ(p))
+      .slice()
+      .sort((a, b) => state.sort === "old" ? (a.created || 0) - (b.created || 0) : (b.created || 0) - (a.created || 0));
+    if (!state.puzzles.length) {
+      box.innerHTML = '<div class="empty">' + esc(t("home.empty")) + '<br>' +
+        esc(solvedCount ? t("home.clear") : (isAdmin() ? t("home.emptyAdmin") : t("home.emptyGuest"))) + '</div>';
+      return;
+    }
+    if (!list.length) {
+      const elsewhere = q && state.puzzles.some(p => hitQ(p));
+      box.innerHTML = '<div class="empty">' + esc(q
+        ? (elsewhere ? t("home.noMatchTab", { q: state.q }) : t("home.noMatch", { q: state.q }))
+        : (state.filter === "done" ? t("home.noneDone") : t("home.noneOpen"))) + '</div>';
+      return;
+    }
+    box.innerHTML = '<div class="grid">' + list.map(cardOf).join("") + '</div>';
+    box.querySelectorAll(".thumb img").forEach(im => bindImgRetry(im, t("pz.img")));
+  };
+
+  app.innerHTML =
+    '<section class="hero">' +
+    '<h1>' + esc(t("home.h1")) + '</h1>' +
+    '<p>' + esc(t("home.p")) + '</p>' +
+    '<p class="doc-link"><a href="docs/">' + esc(t("home.docLink")) + '</a></p>' +
+    '<div class="filter-bar">' +
+    '<div class="filter-tabs">' +
+    [["open", t("home.fOpen")], ["done", t("home.fDone")], ["all", t("home.fAll")]].map(f =>
+      '<button class="filter-btn' + (state.filter === f[0] ? ' on' : '') + '" data-filter="' + f[0] + '">' + esc(f[1]) +
+      '<i>' + (f[0] === "all" ? state.puzzles.length : f[0] === "done" ? solvedCount : state.puzzles.length - solvedCount) + '</i></button>'
+    ).join("") +
+    '</div>' +
+    '<div class="sort-tabs">' +
+    '<button class="sort-btn' + (state.sort === "new" ? ' on' : '') + '" data-sort="new" title="' + esc(t("home.sortNew")) + '">' + esc(t("home.sortNewLabel")) + '</button>' +
+    '<button class="sort-btn' + (state.sort === "old" ? ' on' : '') + '" data-sort="old" title="' + esc(t("home.sortOld")) + '">' + esc(t("home.sortOldLabel")) + '</button>' +
+    '</div>' +
+    '</div>' +
+    (!state.remoteOk && state.lastErr ? '<p class="tip">' + esc(t("data.err", { msg: state.lastErr })) + '</p>' : '') +
+    '</section>' +
+    '<div class="searchbar"><input type="text" id="homeQ" class="search" placeholder="' +
+      esc(t("home.searchPh")) + '" spellcheck="false" autocomplete="off">' +
+      '<button class="search-clear" id="homeQClear" hidden>✕</button></div>' +
+    '<div id="gridBox"></div>' +
+    (lang === "zh"
+      ? '<p class="egg">配套视频：<a href="https://www.douyin.com/video/7693945762895432994" target="_blank" rel="noopener">' + esc(EGG_PICK) + '</a></p>'
+      : '') +
+    '<p class="build">build ' + BUILD + '</p>';
+
+  const qb = $("#homeQ"), qc = $("#homeQClear");
+  if (qb) {
+    qb.value = state.q || "";
+    const syncClear = () => { if (qc) qc.hidden = !qb.value; };
+    syncClear();
+    qb.oninput = () => { state.q = qb.value; syncClear(); paint(); };
+    qb.onkeydown = e => { if (e.key === "Escape") { qb.value = ""; state.q = ""; syncClear(); paint(); } };
+  }
+  if (qc) qc.onclick = () => { if (qb) qb.value = ""; state.q = ""; qc.hidden = true; paint(); if (qb) qb.focus(); };
+
+  app.querySelectorAll(".filter-btn").forEach(b => {
+    b.onclick = () => {
+      state.filter = b.dataset.filter;
+      localStorage.setItem(KEY.filter, state.filter);
+      setTabParam(state.filter);
+      app.querySelectorAll(".filter-btn").forEach(x => x.classList.toggle("on", x.dataset.filter === state.filter));
+      paint();
+    };
+  });
+  app.querySelectorAll(".sort-btn").forEach(b => {
+    b.onclick = () => {
+      state.sort = b.dataset.sort;
+      localStorage.setItem(KEY.sort, state.sort);
+      setSortParam(state.sort);
+      app.querySelectorAll(".sort-btn").forEach(x => x.classList.toggle("on", x.dataset.sort === state.sort));
+      paint();
+    };
+  });
+
+  paint();
+}
+
+function viewPuzzle(app, id) {
+  const p = state.puzzles.find(x => x.id === id);
+  if (!p) {
+    app.innerHTML = '<div class="empty">' + esc(t("pz.gone")) + '<br><a class="back" href="' + HOME_HREF + '">' + esc(t("pz.back")) + '</a></div>';
+    return;
+  }
+  const solved = !!p.solved;
+  const R = radiusOf(p);
+  app.innerHTML =
+    '<div class="pz">' +
+      '<div class="pz-left">' +
+        '<a class="back" href="' + HOME_HREF + '">' + esc(t("pz.back")) + '</a>' +
+        '<div class="shot-wrap"><img class="shot" id="shot" src="' + esc(p.img) + '" alt="" referrerpolicy="no-referrer" decoding="async"></div>' +
+        '<div class="pz-meta"><div class="pz-title">' + esc(puzzleTitle(p)) + '</div>' +
+        (p.note ? '<p class="pz-note">' + esc(p.note) + '</p>' : '') + '</div>' +
+      '</div>' +
+      '<div class="pz-right">' +
+        '<div class="map-tools"><span class="hint">' + esc(solved ? t("pz.answerHint") : t("pz.hint")) + '</span>' +
+        '<span class="tag ok" id="rangeTag">' + esc(t("pz.range", { r: fmtR(R) })) + '</span>' +
+        '<button class="btn ghost sm" id="btnLayer">' + esc(t("pz.sat")) + '</button></div>' +
+        '<div class="map" id="map"></div>' +
+        (solved
+          ? '<div class="result ok" id="answerBox">' + esc(t("pz.answered")) +
+            '<b>' + p.lat.toFixed(6) + ', ' + p.lng.toFixed(6) + '</b>' +
+            '<div class="tip" style="margin:6px 0 0">' + esc(t("pz.range", { r: fmtR(R) })) + '</div></div>'
+          : '<div class="two" style="margin-top:12px">' +
+            '<div class="field" style="margin:0"><label>lat</label>' +
+            '<input type="number" id="gLat" step="0.000001" placeholder="30.659462"></div>' +
+            '<div class="field" style="margin:0"><label>lng</label>' +
+            '<input type="number" id="gLng" step="0.000001" placeholder="104.065735"></div>' +
+            '</div>' +
+            '<p class="tip" id="coordTip">' + esc(t("pz.coord")) + '</p>' +
+            '<div class="pz-actions"><button class="btn" id="btnCheck" disabled>' + esc(t("pz.check")) + '</button>' +
+            '<button class="btn ghost sm" id="btnReset">' + esc(t("pz.reset")) + '</button>' +
+            '<div class="result" id="result"></div></div>') +
+      '</div>' +
+    '</div>';
+
+  const shot = $("#shot");
+  bindImgRetry(shot, t("pz.img"));
+  shot.classList.add("zoomable");
+  shot.title = t("pz.zoom");
+  shot.onclick = () => openViewer(shot.currentSrc || shot.src);
+  const hint = document.createElement("span");
+  hint.className = "zoom-hint";
+  hint.textContent = t("pz.zoom");
+  shot.parentNode.appendChild(hint);
+
+  let guess = null, tries = 0, locked = solved, mapRef = null;
+
+  const bindLayer = map => {
+    const btn = $("#btnLayer");
+    if (!btn) return;
+    btn.onclick = e => {
+      const sat = e.target.dataset.sat === "1";
+      map.setMode(sat ? "std" : "sat");
+      e.target.dataset.sat = sat ? "0" : "1";
+      e.target.textContent = sat ? t("pz.sat") : t("pz.road");
+    };
+  };
+
+  const placeGuess = (lat, lng, pan) => {
+    if (locked) return;
+    guess = [lat, lng];
+    $("#gLat").value = lat.toFixed(6);
+    $("#gLng").value = lng.toFixed(6);
+    if (mapRef) {
+      mapRef.marker("guess", lat, lng, "#ffd166");
+      if (pan) mapRef.panTo(lat, lng, 12);
+    }
+    const gc = $("#btnCheck");
+    if (gc) gc.disabled = false;
+    const res = $("#result");
+    if (res) { res.className = "result"; res.textContent = t("pz.picked"); }
+  };
+  const readGuess = () => {
+    if (locked) return;
+    const gl = $("#gLat"), gn = $("#gLng");
+    if (!gl || !gn) return;
+    const la = parseFloat(gl.value), ln = parseFloat(gn.value);
+    if (!isFinite(la) || !isFinite(ln)) return;
+    if (Math.abs(la) > 90 || Math.abs(ln) > 180) return toast(t("pz.coordBad"));
+    placeGuess(la, ln, true);
+  };
+  const gl = $("#gLat"), gn = $("#gLng"), gc = $("#btnCheck");
+  if (!solved && gl && gn && gc) {
+    gl.onchange = readGuess;
+    gn.onchange = readGuess;
+    [gl, gn].forEach(el => {
+      el.onkeydown = e => {
+        if (e.key !== "Enter") return;
+        e.preventDefault();
+        if (!gc.disabled) gc.click();
+      };
+    });
+    gc.onclick = async () => {
+      if (!guess || locked) return;
+      tries++;
+      const d = dist(guess, [p.lat, p.lng]);
+      const res = $("#result");
+      if (d <= R) {
+        locked = true;
+        if (mapRef) {
+          mapRef.marker("answer", p.lat, p.lng, "#3ddc97");
+          mapRef.circle("r", p.lat, p.lng, R, "#3ddc97");
+          mapRef.line("l", guess, [p.lat, p.lng], "#3ddc97");
+          mapRef.fit([guess, [p.lat, p.lng]]);
+        }
+        res.className = "result ok";
+        res.textContent = t("pz.correct", { d: fmtDist(d), t: tryText(tries) });
+        gc.disabled = true;
+        const rb = $("#btnReset"); if (rb) rb.disabled = true;
+        const lb = $("#btnLayer"); if (lb) lb.disabled = true;
+        const prev = state.solved[p.id];
+        if (!prev || tries < (prev.best || 999)) {
+          state.solved[p.id] = { best: tries, at: Date.now() };
+          saveSolved();
+        }
+        markSolved(p.id);
+      } else {
+        res.className = "result no";
+        if (tries % 3 === 0) {
+          res.innerHTML = esc(t("pz.wrong")) + '<br><span class="dirtip">' +
+            esc(t("pz.dir", { dir: t("dir." + dirKey(bearingOf(guess, [p.lat, p.lng]))) })) + '</span>';
+        } else {
+          res.textContent = t("pz.wrong");
+        }
+      }
+    };
+    const rst = $("#btnReset");
+    if (rst) rst.onclick = () => {
+      if (locked) return;
+      guess = null;
+      if (mapRef) mapRef.remove("guess");
+      gl.value = "";
+      gn.value = "";
+      gc.disabled = true;
+      const res = $("#result");
+      res.className = "result";
+      res.textContent = "";
+    };
+  }
+
+  createMap($("#map"), { center: solved ? [p.lat, p.lng] : [34.5, 108.9], zoom: solved ? 12 : (window.innerWidth < 640 ? 3 : 4) }).then(map => {
+    if (!map) return;
+    state.map = map;
+    mapRef = map;
+    bindLayer(map);
+    if (solved) {
+      map.marker("answer", p.lat, p.lng, "#3ddc97");
+      map.circle("r", p.lat, p.lng, R, "#3ddc97");
+      map.resize();
+      return;
+    }
+    map.onPick((lat, lng) => placeGuess(lat, lng, false));
+    if (guess) map.marker("guess", guess[0], guess[1], "#ffd166");
+    map.resize();
+  });
+}
+
+function viewAdmin(app) {
+  if (!isAdmin()) {
+    if (!BOOT_ADMIN) { goHome(); openLogin(); return; }
+    app.innerHTML = '<div class="hero"><h1 style="font-size:26px">' + esc(t("adm.title")) + '</h1>' +
+      '<p>' + esc(t("adm.guest")) + '</p>' +
+      '<p style="margin-top:16px"><button class="btn blue" id="admGuestLogin">' + esc(t("auth.login")) + '</button></p></div>';
+    const gl = $("#admGuestLogin");
+    if (gl) gl.onclick = () => openLogin();
+    return;
+  }
+  const rows = state.puzzles.map(p =>
+    '<div class="admin-item">' +
+      '<img src="' + esc(p.img) + '" alt="" referrerpolicy="no-referrer" onerror="this.classList.add(\'img-broken\');this.removeAttribute(\'src\')">' +
+      '<div class="txt"><div class="t">' + esc(puzzleTitle(p)) + '</div>' +
+      '<div class="m">' + p.lat.toFixed(6) + ", " + p.lng.toFixed(6) + ' · ' + esc(t("pz.range", { r: fmtR(radiusOf(p)) })) + '</div></div>' +
+      '<div class="acts">' +
+      (p.solved ? '<span class="tag ok">' + esc(t("badge.done")) + '</span>' : '') +
+      (p.solved ? '<button class="btn ghost sm" data-undo="' + esc(p.id) + '">' + esc(t("adm.reset")) + '</button>' : '') +
+      '<a class="btn ghost sm" href="' + APP_BASE + 'edit/' + encodeURIComponent(p.id) + '">' + esc(t("adm.edit")) + '</a>' +
+      '<a class="btn ghost sm" href="' + APP_BASE + 'p/' + encodeURIComponent(p.id) + '">' + esc(t("adm.preview")) + '</a>' +
+      '<button class="btn danger sm" data-del="' + esc(p.id) + '">' + esc(t("adm.delete")) + '</button>' +
+      '</div>' +
+    '</div>').join("");
+
+  app.innerHTML =
+    '<div class="hero" style="margin-bottom:18px"><h1 style="font-size:26px">' + esc(t("adm.title")) + '</h1>' +
+    '<p>' + esc(t("adm.sub")) + '</p></div>' +
+    '<div class="panel"><h3>' + esc(t("adm.list", { n: state.puzzles.length })) + '</h3>' +
+      '<div class="row" style="margin-bottom:14px">' +
+        '<a class="btn" href="' + APP_BASE + 'new/">' + esc(t("adm.add")) + '</a>' +
+        '<button class="btn ghost sm" id="btnExport">' + esc(t("adm.export")) + '</button>' +
+        '<button class="btn ghost sm" id="btnImport">' + esc(t("adm.import")) + '</button>' +
+        '<input type="file" id="fileImport" accept=".json,application/json" style="display:none">' +
+      '</div>' +
+      (state.puzzles.length ? '<div class="admin-list">' + rows + '</div>'
+        : '<div class="lead">' + esc(t("adm.none")) + '</div>') +
+    '</div>' +
+    '<div class="panel"><h3>' + esc(t("st.title")) + '</h3>' +
+      '<div class="lead">' + esc(t("st.now")) +
+        '<span class="tag ' + (state.remoteOk ? "ok" : "warn") + '">' + esc(state.remoteOk ? t("st.connected") : t("st.noReach")) + '</span>' +
+        '　' + esc(SB.url.replace("https://", "")) +
+      '</div>' +
+      '<p class="tip">' + esc(t("st.desc")) + '</p>' +
+      '<div class="row"><button class="btn ghost sm" id="btnSbTest">' + esc(t("st.test")) + '</button>' +
+      '<button class="btn ghost sm" id="btnSbDiag">' + esc(t("st.diag")) + '</button>' +
+      '<button class="btn ghost sm" id="btnSbPush">' + esc(t("st.push")) + '</button></div>' +
+      '<pre class="diag" id="sbDiag"></pre>' +
+    '</div>';
+
+  $$("[data-undo]").forEach(b => b.onclick = async () => {
+    await markUnsolved(b.dataset.undo);
+    render(true);
+  });
+
+  $$("[data-del]").forEach(b => b.onclick = async () => {
+    const id = b.dataset.del;
+    if (!confirm(t("adm.delConfirm"))) return;
+    try {
+      const imgOk = await removePuzzle(id);
+      toast(imgOk === false ? t("adm.imgLeft") : t("adm.deleted"));
+    } catch (e) {
+      toast(t("adm.delLocal"));
+    }
+    render(true);
+  });
+
+  $("#btnExport").onclick = () => {
+    const blob = new Blob([JSON.stringify(state.puzzles, null, 2)], { type: "application/json" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "puzzles.json";
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  };
+  $("#btnImport").onclick = () => $("#fileImport").click();
+  $("#fileImport").onchange = async e => {
+    const f = e.target.files[0];
+    if (e.target) e.target.value = "";
+    if (!f) return;
+    let arr = null;
+    try { arr = JSON.parse(await f.text()); } catch (err) { return toast(t("adm.importFail")); }
+    if (!Array.isArray(arr)) return toast(t("adm.importFail"));
+    const norm = r => {
+      if (!r || !r.img || !isFinite(+r.lat) || !isFinite(+r.lng)) return null;
+      const sn = splitNote(r.note);
+      return {
+        id: String(r.id || uid()),
+        img: String(r.img),
+        lat: +r.lat,
+        lng: +r.lng,
+        title: String(r.title || ""),
+        note: sn.note,
+        created: +r.created || Date.now(),
+        radius: sn.radius ? radiusOf({ radius: sn.radius }) : radiusOf(r),
+        solved: !!r.solved,
+        solvedAt: r.solvedAt ? +r.solvedAt : null
+      };
+    };
+    const incoming = arr.map(norm).filter(Boolean);
+    if (!incoming.length) return toast(t("adm.importFail"));
+    const before = new Set(state.puzzles.map(p => p.id));
+    const fresh = incoming.filter(p => !before.has(p.id));
+    state.puzzles = mergeLists(incoming, state.puzzles);
+    await saveLocal();
+    render(true);
+    if (!fresh.length) return toast(t("adm.imported", { n: 0 }));
+    if (!sbReady()) return toast(t("adm.imported", { n: fresh.length }));
+    toast(t("adm.importing", { n: fresh.length }));
+    let fail = 0;
+    for (const p of fresh) {
+      try { await addPuzzle(p); } catch (err) { fail++; }
+      if (p.solved) { try { await patchSolved(p.id, true); } catch (err) {} }
+    }
+    if (fail) { toast(t("adm.importedSome", { n: fresh.length - fail, fail: fail })); render(true); return; }
+    toast(t("adm.imported", { n: fresh.length }));
+    await syncRemote();
+    render(true);
+  };
+
+  $("#btnSbTest").onclick = async () => {
+    toast(t("st.testing"));
+    try {
+      const r = await sbFetch("/rest/v1/puzzles?select=id&limit=1");
+      if (r.ok) { const n = (await r.json()).length; toast(t("st.testOk", { full: SB.url.replace("https://", ""), vis: lang === "zh" ? (isAdmin() ? "管理员" : "访客") : (isAdmin() ? "admin" : "visitor") })); }
+      else toast(t("st.testFail"));
+    } catch (e) { toast(t("st.netFail")); }
+  };
+  $("#btnSbDiag").onclick = async () => {
+    const out = [SB.url];
+    const probe = async (label, url, opts) => {
+      const t0 = Date.now();
+      const ctl = new AbortController();
+      const timer = setTimeout(() => ctl.abort(), 12000);
+      try {
+        const r = await fetch(url, Object.assign({ cache: "no-store", signal: ctl.signal }, opts || {}));
+        clearTimeout(timer);
+        out.push(label + ": HTTP " + r.status + "  " + (Date.now() - t0) + "ms");
+      } catch (e) {
+        clearTimeout(timer);
+        out.push(label + ": " + (e.name === "AbortError" ? "超时(12s)" : e.message) + "  " + (Date.now() - t0) + "ms");
+      }
+    };
+    const box = $("#sbDiag");
+    box.classList.add("show");
+    box.textContent = t("st.diagRun");
+    await probe("health", SB.url + "/auth/v1/health", { headers: { apikey: SB.key } });
+    await probe("read", SB.url + "/rest/v1/puzzles?select=id&limit=1", { headers: { apikey: SB.key } });
+    box.textContent = out.join("\n");
+    await syncRemote();
+  };
+  $("#btnSbPush").onclick = async () => {
+    try { toast(t("st.pushing")); await syncRemote(); toast(t("st.pushOk", { n: state.puzzles.length })); }
+    catch (e) { toast(t("st.testFail")); }
+    render(true);
+  };
+}
+
+function viewNew(app, editId) {
+  if (!isAdmin()) { goHome(); openLogin(); return; }
+  const ed = editId ? state.puzzles.find(p => p.id === editId) : null;
+  if (editId && !ed) { goAdmin(); return; }
+  app.innerHTML =
+    '<a class="back" href="' + ADM_HREF + '">' + esc(t("new.back")) + '</a>' +
+    '<div class="hero" style="margin:10px 0 20px"><h1 style="font-size:26px">' + esc(t(ed ? "new.editTitle" : "new.title")) + '</h1>' +
+    '<p>' + esc(t(ed ? "new.editSub" : "new.sub")) + '</p></div>' +
+    '<div class="pz">' +
+      '<div>' +
+        '<div class="panel"><h3>' + esc(t("new.img")) + '</h3>' +
+          '<div class="seg"><button class="seg-btn on" id="tabUrl">' + esc(t("new.tabUrl")) + '</button>' +
+          '<button class="seg-btn" id="tabFile">' + esc(t("new.tabFile")) + '</button></div>' +
+          '<div id="boxUrl"><div class="field"><label>' + esc(t("new.imgUrl")) + '</label>' +
+          '<input type="text" id="imgUrl" placeholder="' + esc(t("new.imgPh")) + '" spellcheck="false"></div></div>' +
+          '<div id="boxFile" style="display:none"><div class="field"><label>' + esc(t("new.fileLabel")) +
+          '<span class="opt">' + esc(t("new.fileHint")) + '</span></label>' +
+          '<label class="filepick" id="filePick"><span class="fp-ico">＋</span>' +
+          '<span class="fp-txt" id="fpTxt">' + esc(t("new.fileLabel")) + '</span>' +
+          '<span class="fp-sub" id="fpSub"></span></label>' +
+          '<input type="file" id="imgFile" accept="image/*" class="hidden-file">' +
+          '<button class="filealt" id="fileCam">' + esc(t("new.fileCam")) + '</button>' +
+          '<button class="filealt" id="fileAlt">' + esc(t("new.fileAlt")) + '</button>' +
+          '<input type="file" id="imgFileCam" accept="image/*" capture="environment" class="hidden-file">' +
+          '<input type="file" id="imgFileRaw" class="hidden-file">' +
+          '<p class="tip" id="exifTip"></p></div></div>' +
+          '<div class="shot-wrap" style="min-height:180px">' +
+            '<div class="preview-ph" id="previewPh">' + esc(t("new.preview")) + '</div>' +
+            '<img class="shot" id="preview" alt="" referrerpolicy="no-referrer" style="display:none">' +
+          '</div>' +
+        '</div>' +
+        '<div class="panel"><h3>' + esc(t("new.info")) + '</h3>' +
+          '<div class="field"><label>' + esc(t("new.titleLabel")) + '<span class="opt">' + esc(t("new.titleHint")) + '</span></label>' +
+          '<input type="text" id="pTitle" placeholder="' + esc(t("new.titlePh")) + '"></div>' +
+          '<div class="field" style="margin-bottom:0"><label>' + esc(t("new.noteLabel")) + '<span class="opt">' + esc(t("new.noteHint")) + '</span></label>' +
+          '<textarea id="pNote" placeholder="' + esc(t("new.notePh")) + '"></textarea></div>' +
+        '</div>' +
+      '</div>' +
+      '<div>' +
+        '<div class="panel"><h3>' + esc(t("new.loc")) + '</h3>' +
+          '<div class="map-tools"><span class="hint" id="pickHint">' + esc(t("new.pick")) + '</span>' +
+          '<button class="btn ghost sm" id="btnLayer">' + esc(t("pz.sat")) + '</button>' +
+          '<button class="btn ghost sm" id="btnMe">' + esc(t("new.me")) + '</button></div>' +
+          '<div class="map" id="map"></div>' +
+          '<div class="two" style="margin-top:14px">' +
+            '<div class="field" style="margin:0"><label>lat</label>' +
+            '<input type="number" id="latIn" step="0.000001" placeholder="30.659462"></div>' +
+            '<div class="field" style="margin:0"><label>lng</label>' +
+            '<input type="number" id="lngIn" step="0.000001" placeholder="104.065735"></div>' +
+          '</div>' +
+          '<div class="field" style="margin-top:14px"><label>' + esc(t("new.radius")) +
+            '<span class="opt">' + esc(t("new.radiusHint")) + '</span></label>' +
+            '<div class="radios" id="radChips">' +
+            [100, 300, 500, 1000].map(n => '<button type="button" class="rad" data-r="' + n + '">' +
+              esc(fmtR(n)) + '</button>').join("") +
+            '<input type="number" class="rad-input" id="radCustom" min="10" max="50000" step="10" placeholder="' + esc(t("new.radiusCustom")) + '">' +
+            '</div>' +
+            '<p class="tip" id="radTip"></p>' +
+          '</div>' +
+          '<div class="pz-actions"><button class="btn" id="btnPublish" style="flex:1">' + esc(t(ed ? "new.save" : "new.publish")) + '</button>' +
+          '<a class="btn ghost sm" href="' + ADM_HREF + '">' + esc(t("new.cancel")) + '</a></div>' +
+        '</div>' +
+      '</div>' +
+    '</div>';
+
+  const preview = $("#preview");
+  const previewPh = $("#previewPh");
+  const imgUrl = $("#imgUrl");
+  let picked = null, mode = "url";
+
+  const showPreview = src => {
+    preview.classList.remove("img-broken");
+    if (!src) { preview.style.display = "none"; previewPh.style.display = "grid"; return; }
+    preview.style.display = "block";
+    previewPh.style.display = "none";
+    preview.src = src;
+  };
+  imgUrl.oninput = () => showPreview(imgUrl.value.trim());
+  if (ed) {
+    imgUrl.value = ed.img || "";
+    showPreview(imgUrl.value.trim());
+    $("#pTitle").value = ed.title || "";
+    $("#pNote").value = ed.note || "";
+  }
+
+  const setMode = m => {
+    mode = m;
+    $("#tabUrl").classList.toggle("on", m === "url");
+    $("#tabFile").classList.toggle("on", m === "file");
+    $("#boxUrl").style.display = m === "url" ? "" : "none";
+    $("#boxFile").style.display = m === "file" ? "" : "none";
+    if (m === "url") showPreview(imgUrl.value.trim());
+    else showPreview(picked ? picked.dataUrl : "");
+  };
+  $("#tabUrl").onclick = () => setMode("url");
+  $("#tabFile").onclick = () => setMode("file");
+
+  const toJpeg = file => new Promise((resolve, reject) => {
+    const fr = new FileReader();
+    fr.onload = () => {
+      const im = new Image();
+      im.onload = () => {
+        const max = 1400;
+        const k = Math.min(1, max / Math.max(im.width, im.height));
+        const w = Math.max(1, Math.round(im.width * k)), h = Math.max(1, Math.round(im.height * k));
+        const cv = document.createElement("canvas");
+        cv.width = w; cv.height = h;
+        const cx = cv.getContext("2d");
+        cx.fillStyle = "#fff";
+        cx.fillRect(0, 0, w, h);
+        cx.drawImage(im, 0, 0, w, h);
+        const url = cv.toDataURL("image/jpeg", 0.82);
+        resolve({ dataUrl: url, b64: url.split(",")[1], kb: Math.round(url.length * 0.75 / 1024) });
+      };
+      im.onerror = () => reject(new Error("image"));
+      im.src = fr.result;
+    };
+    fr.onerror = () => reject(new Error("read"));
+    fr.readAsDataURL(file);
+  });
+
+  $("#filePick").onclick = () => $("#imgFile").click();
+  $("#fileAlt").onclick = () => $("#imgFileRaw").click();
+  $("#imgFileRaw").onchange = e => pickFile(e.target.files && e.target.files[0], e.target);
+  $("#fileCam").onclick = () => $("#imgFileCam").click();
+  $("#imgFileCam").onchange = e => pickFile(e.target.files && e.target.files[0], e.target);
+
+  $("#imgFile").onchange = e => pickFile(e.target.files && e.target.files[0], e.target);
+
+  async function pickFile(f, input) {
+    if (input) input.value = "";
+    picked = null;
+    $("#filePick").classList.remove("on");
+    $("#exifTip").textContent = "";
+    if (!f) { $("#fpTxt").textContent = t("new.fileLabel"); $("#fpSub").textContent = ""; return showPreview(""); }
+    try {
+      const r = await toJpeg(f);
+      r.name = f.name;
+      picked = r;
+      showPreview(r.dataUrl);
+      $("#filePick").classList.add("on");
+      $("#fpTxt").innerHTML = "<b>" + esc(f.name) + "</b>";
+      $("#fpSub").textContent = (f.size / 1048576).toFixed(2) + " MB";
+    } catch (err) { return toast(t("new.needFile")); }
+    const info = await fileGps(f);
+    const tip = $("#exifTip");
+    $("#fpSub").textContent = ((info && info.fmt) || "?") + " · 原件 " + (f.size / 1048576).toFixed(2) + " MB · 上传 " + picked.kb + " KB";
+    if (info && info.gps) {
+      setPoint(info.gps.lat, info.gps.lng, true);
+      tip.className = "tip ok";
+      tip.textContent = t("new.exifOk", { lat: info.gps.lat.toFixed(5), lng: info.gps.lng.toFixed(5) });
+    } else if (info && info.gpsTag) {
+      tip.className = "tip warn";
+      const zeroed = /分母为 0|坐标是 0,0/.test(info.note || "");
+      if (zeroed) {
+        const why = (info.note || "").replace(/^GPS 分母为 0（(.+)）$/, "$1").replace(/^坐标是 0,0（(.+)）$/, "$1");
+        tip.innerHTML = esc(t("new.exifZero", { why: why })) +
+          '<span class="exif-actions"><button type="button" class="btn ghost sm" id="exifRaw">' +
+          esc(t("new.exifRawBtn")) + '</button><button type="button" class="btn ghost sm" id="exifCam">' +
+          esc(t("new.exifCamBtn")) + '</button></span>';
+        const rb = $("#exifRaw"); if (rb) rb.onclick = () => $("#imgFileRaw").click();
+        const cb = $("#exifCam"); if (cb) cb.onclick = () => $("#imgFileCam").click();
+      } else {
+        tip.textContent = t("new.exifBad", { why: info.note || "-" });
+      }
+    } else if (info && info.hasExif) {
+      tip.className = "tip warn";
+      tip.textContent = t("new.exifNoGps");
+    } else {
+      tip.className = "tip warn";
+      tip.textContent = t("new.exifNone", { fmt: (info && info.fmt) || "?" });
+    }
+  }
+
+  const sbPathOf = url => sbObjectPath(url);
+
+  const safeName = fname => {
+    const raw = String(fname || "").split(/[\\/]/).pop();
+    let base = raw.replace(/\.[^.]*$/, "");
+    base = base.replace(/[^A-Za-z0-9._ ()-]+/g, "-").replace(/-{2,}/g, "-").replace(/^[-._ ]+|[-._ ]+$/g, "").slice(0, 60);
+    if (base.replace(/[^A-Za-z0-9]/g, "").length < 3) base = "img-" + Date.now().toString(36);
+    return base + ".jpg";
+  };
+  const freeName = async name => {
+    const m = name.match(/^(.*?)(\.[^.]+)$/);
+    const stem = m ? m[1] : name, ext = m ? m[2] : "";
+    for (let i = 1; i <= 20; i++) {
+      const cand = i === 1 ? name : stem + "-" + i + ext;
+      let taken = false;
+      try {
+        const r = await fetch(SB.url + "/storage/v1/object/public/" + SB.bucket + "/" + encodeURIComponent(cand), { method: "HEAD", cache: "no-store" });
+        taken = r.status === 200;
+      } catch (e) { taken = false; }
+      if (!taken) return cand;
+    }
+    return stem + "-" + Date.now().toString(36) + ext;
+  };
+  async function uploadImage(b64, keepPath, origName) {
+    if (!sbReady()) throw new Error("supabase not configured");
+    const sess = await sbEnsure();
+    if (!sess || !sess.access_token) { sbSignOut(); throw new Error(t("lg.needLogin")); }
+    const wanted = safeName(origName);
+    const reuse = keepPath && keepPath === wanted;
+    const name = reuse ? keepPath : await freeName(wanted);
+    if (!reuse && name !== String(origName || "").split(/[\\/]/).pop()) toast(t("new.renamed", { name: name }));
+    const bin = atob(b64);
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    const res = await sbFetch("/storage/v1/object/" + SB.bucket + "/" + encodeURIComponent(name), {
+      method: "POST",
+      headers: { "Content-Type": "image/jpeg", "x-upsert": "true", "cache-control": "public, max-age=31536000" },
+      body: bytes
+    });
+    if (!res.ok) throw new Error(res.status + " " + (await res.text()).slice(0, 60));
+    return SB.url + "/storage/v1/object/public/" + SB.bucket + "/" + encodeURIComponent(name) + "?v=" + Date.now();
+  }
+
+  bindImgRetry(preview, t("pz.img"));
+
+  let point = ed && isFinite(ed.lat) && isFinite(ed.lng) ? [ed.lat, ed.lng] : null;
+  if (point) { $("#latIn").value = ed.lat.toFixed(6); $("#lngIn").value = ed.lng.toFixed(6); }
+  let mapRef = null;
+  let radius = ed ? radiusOf(ed) : RADIUS;
+
+  const syncRadius = keepCustom => {
+    $$("#radChips .rad").forEach(b => b.classList.toggle("on", +b.dataset.r === radius));
+    const ci = $("#radCustom");
+    if (ci && !keepCustom) ci.value = [100, 300, 500, 1000].indexOf(radius) >= 0 ? "" : String(radius);
+    const tip = $("#radTip");
+    if (tip) tip.textContent = t("new.radiusTip", { r: fmtR(radius) });
+    if (mapRef && point) mapRef.circle("pickr", point[0], point[1], radius, "#ff5b5b");
+  };
+  $$("#radChips .rad").forEach(b => b.onclick = () => { radius = +b.dataset.r; syncRadius(); });
+  const ci = $("#radCustom");
+  if (ci) ci.oninput = () => {
+    const v = Math.round(+ci.value);
+    if (ci.value !== "" && isFinite(v) && v >= RADIUS_MIN && v <= RADIUS_MAX) { radius = v; syncRadius(true); }
+  };
+  if (ci) ci.onblur = () => {
+    if (ci.value !== "") {
+      const v = Math.round(+ci.value);
+      if (!isFinite(v)) radius = RADIUS;
+      else if (v < RADIUS_MIN) radius = RADIUS_MIN;
+      else if (v > RADIUS_MAX) radius = RADIUS_MAX;
+      if (!isFinite(v) || v < RADIUS_MIN || v > RADIUS_MAX) toast(t("new.radiusBad"));
+    }
+    syncRadius();
+  };
+  syncRadius();
+
+  const setPoint = (lat, lng, pan) => {
+    point = [lat, lng];
+    $("#latIn").value = lat.toFixed(6);
+    $("#lngIn").value = lng.toFixed(6);
+    if (mapRef) {
+      mapRef.marker("pick", lat, lng, "#ff5b5b");
+      mapRef.circle("pickr", lat, lng, radius, "#ff5b5b");
+      if (pan) mapRef.panTo(lat, lng, 13);
+    }
+    $("#pickHint").textContent = t("new.picked", { lat: lat.toFixed(5), lng: lng.toFixed(5) });
+  };
+
+  const readInputs = () => {
+    const la = parseFloat($("#latIn").value), ln = parseFloat($("#lngIn").value);
+    if (isFinite(la) && isFinite(ln) && Math.abs(la) <= 90 && Math.abs(ln) <= 180) setPoint(la, ln, true);
+  };
+  $("#latIn").onchange = readInputs;
+  $("#lngIn").onchange = readInputs;
+
+  createMap($("#map"), { center: [30.66, 104.07], zoom: window.innerWidth < 640 ? 8 : 10 }).then(map => {
+    if (!map) return;
+    state.map = map;
+    mapRef = map;
+    if (point) setPoint(point[0], point[1], true);
+    syncRadius();
+    map.onPick((lat, lng) => setPoint(lat, lng, false));
+
+    $("#btnLayer").onclick = e => {
+      const sat = e.target.dataset.sat === "1";
+      map.setMode(sat ? "std" : "sat");
+      e.target.dataset.sat = sat ? "0" : "1";
+      e.target.textContent = sat ? t("pz.sat") : t("pz.road");
+    };
+    $("#btnMe").onclick = () => {
+      if (!navigator.geolocation) return toast(t("new.geoNo"));
+      navigator.geolocation.getCurrentPosition(
+        pos => {
+          map.panTo(pos.coords.latitude, pos.coords.longitude, 14);
+          map.marker("me", pos.coords.latitude, pos.coords.longitude, "#57b8ff");
+          toast(t("new.geoOk"));
+        },
+        () => toast(t("new.geoErr"))
+      );
+    };
+    map.resize();
+  });
+
+  $("#btnPublish").onclick = async () => {
+    let img = imgUrl.value.trim();
+    if (mode === "file") {
+      if (!picked) return toast(t("new.needFile"));
+      toast(t("new.uploading"));
+      const oldPath = ed ? sbPathOf(ed.img) : null;
+      try { img = await uploadImage(picked.b64, oldPath, picked.name); }
+      catch (e) { return toast(t("new.uploadFail", { msg: e.message })); }
+      if (oldPath && sbPathOf(img) !== oldPath) deleteStorageObject(ed.img).catch(() => {});
+    }
+    if (!img) return toast(t("new.needImg"));
+    if (!point) return toast(t("new.needPoint"));
+    const title = $("#pTitle").value.trim();
+    const note = $("#pNote").value.trim();
+    const btn = $("#btnPublish");
+    if (ed) {
+      const next = Object.assign({}, ed, {
+        img: img,
+        lat: +point[0].toFixed(6),
+        lng: +point[1].toFixed(6),
+        title: title,
+        note: note,
+        radius: radius
+      });
+      if (btn) btn.disabled = true;
+      try {
+        await updatePuzzle(next);
+      } catch (e) {
+        if (btn) btn.disabled = false;
+        return toast(t("new.editFail", { msg: e.message }));
+      }
+      const oldPath = sbObjectPath(ed.img), newPath = sbObjectPath(next.img);
+      if (oldPath && oldPath !== newPath) deleteStorageObject(ed.img);
+      state.puzzles = state.puzzles.map(x => x.id === ed.id ? next : x);
+      await saveLocal();
+      if (radiusColOk === false && radius !== RADIUS) toast(t("new.radiusNoCol"));
+      toast(t("new.editOk"));
+      goAdmin();
+      return;
+    }
+    const p = {
+      id: uid(),
+      img: img,
+      lat: +point[0].toFixed(6),
+      lng: +point[1].toFixed(6),
+      title: title,
+      note: note,
+      radius: radius,
+      created: Date.now()
+    };
+    if (btn) btn.disabled = true;
+    try {
+      await addPuzzle(p);
+      state.puzzles.unshift(p);
+      await saveLocal();
+      if (radiusColOk === false && radius !== RADIUS) toast(t("new.radiusNoCol"));
+      toast(t("new.okSync"));
+    } catch (e) {
+      if (btn) btn.disabled = false;
+      return toast(t("new.okLocal", { msg: e.message }));
+    }
+    goHome();
+  };
+}
+
+function parseRoute() {
+  const p = location.pathname.replace(APP_BASE, "");
+  const q = new URLSearchParams(location.search);
+  let r = { name: "home" };
+  const seg = p.split("/").filter(Boolean);
+  const mp = p.match(/^p\/([^/]+)\/?$/);
+  const me = p.match(/^edit\/([^/]+)\/?$/);
+  if (mp) r = { name: "puzzle", id: decodeURIComponent(mp[1]) };
+  else if (me) r = { name: "edit", id: decodeURIComponent(me[1]) };
+  else if (/^new\/?$/.test(p)) r = { name: "new" };
+  else if (/^admin\/?$/.test(p)) r = { name: "admin" };
+  else if (q.get("p")) r = { name: "puzzle", id: q.get("p") };
+  else if (q.get("edit")) r = { name: "edit", id: q.get("edit") };
+  else if (q.get("new")) r = { name: "new" };
+  else if (BOOT_ADMIN && !seg.length) r = { name: "admin" };
+  if (!isAdmin() && (r.name === "new" || r.name === "edit")) r = { name: "admin" };
+  if (BOOT_ADMIN && r.name !== "admin" && !isAdmin()) return { name: "admin" };
+  return r;
+}
+function goHome() { goUrl(APP_BASE); }
+function goAdmin() { goUrl(APP_BASE + "admin/"); }
+function goUrl(path) {
+  let url = path || APP_BASE;
+  if (url.charAt(0) === "?") url = APP_BASE + url;
+  history.pushState(null, "", url);
+  render();
+}
+function migrateHash() {
+  const h = location.hash || "";
+  const q = new URLSearchParams(location.search);
+  let target = null;
+  if (h.indexOf("#/p/") === 0) target = APP_BASE + "p/" + encodeURIComponent(h.slice(4));
+  else if (h.indexOf("#/edit/") === 0) target = APP_BASE + "edit/" + encodeURIComponent(h.slice(7));
+  else if (h.indexOf("#/new") === 0) target = APP_BASE + "new/";
+  else if (q.get("p")) target = APP_BASE + "p/" + encodeURIComponent(q.get("p"));
+  else if (q.get("edit")) target = APP_BASE + "edit/" + encodeURIComponent(q.get("edit"));
+  else if (q.get("new")) target = APP_BASE + "new/";
+  if (!target) return;
+  history.replaceState(null, "", target);
+}
+
+function render(keepScroll) {
+  const sy = window.scrollY;
+  if (state.map) { try { state.map.destroy(); } catch (e) {} state.map = null; }
+  const route = parseRoute();
+  state.route = route.name === "puzzle" ? "home" : route.name;
+  document.title = t("brand");
+  $(".brand-name").textContent = t("brand");
+  renderHeader();
+  if ($("#loginOverlay").classList.contains("show")) renderLoginBox(true);
+  const app = $("#app");
+  app.innerHTML = "";
+  if (route.name === "home") viewHome(app);
+  else if (route.name === "puzzle") viewPuzzle(app, route.id);
+  else if (route.name === "admin") viewAdmin(app);
+  else if (route.name === "new") viewNew(app);
+  else if (route.name === "edit") viewNew(app, route.id);
+  window.scrollTo(0, keepScroll ? sy : 0);
+}
+
+window.addEventListener("popstate", () => render());
+document.addEventListener("click", e => {
+  const a = e.target && e.target.closest ? e.target.closest("a") : null;
+  if (!a) return;
+  const href = a.getAttribute("href") || "";
+  if (href === "./" || href === "") { e.preventDefault(); goUrl(""); return; }
+  if (href.indexOf(APP_BASE) !== 0) return;
+  if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+  e.preventDefault();
+  goUrl(href);
+});
+window.addEventListener("resize", () => { if (state.map) state.map.resize(); });
+$("#loginOverlay").onclick = e => { if (e.target.id === "loginOverlay") closeLogin(); };
+document.addEventListener("keydown", e => {
+  if (e.key === "Escape") {
+    closeLogin();
+    if (viewEl && viewEl.classList.contains("show")) closeViewer();
+  }
+  if (viewEl && viewEl.classList.contains("show") && !e.ctrlKey && !e.metaKey) {
+    const c = vCenter();
+    if (e.key === "+" || e.key === "=") { e.preventDefault(); vZoomAt(vScale * 1.6, c[0], c[1]); }
+    else if (e.key === "-" || e.key === "_") { e.preventDefault(); vZoomAt(vScale / 1.6, c[0], c[1]); }
+    else if (e.key === "0") { e.preventDefault(); vReset(); }
+  }
+});
+
+let syncing = false;
+async function autoSync() {
+  if (syncing || document.hidden || !sbReady()) return;
+  syncing = true;
+  const sig = () => JSON.stringify(state.puzzles.map(p => [p.id, !!p.solved, puzzleTitle(p)]));
+  const before = sig();
+  try { await syncRemote(); } catch (e) {}
+  syncing = false;
+  const q = new URLSearchParams(location.search);
+  if (sig() !== before && !q.get("p") && !q.get("edit") && !q.get("new")) render(true);
+}
+setInterval(autoSync, 30000);
+window.addEventListener("focus", autoSync);
+document.addEventListener("visibilitychange", () => { if (!document.hidden) autoSync(); });
+
+(async function boot() {
+  migrateHash();
+  const bb = document.querySelector(".brand-badge");
+  if (bb) bb.src = APP_BASE + "logo.svg";
+  const fav = document.querySelector('link[rel="icon"]');
+  if (fav) fav.href = APP_BASE + "logo.svg";
+  document.documentElement.lang = lang === "zh" ? "zh-CN" : "en";
+  try {
+    const probe = await sbFetch("/rest/v1/puzzles?select=radius&limit=1");
+    radiusColOk = probe.ok;
+  } catch (e) { radiusColOk = false; }
+  state.puzzles = readJSON(KEY.puzzles, []);
+  state.solved = readJSON(KEY.solved, {});
+  render();
+  await syncRemote();
+  if (state.remoteOk) render();
+})();
+</script>
+</body>
+</html>

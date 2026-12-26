@@ -316,7 +316,11 @@ const EGG_TITLES = [
   "看图猜地点上手实录：一段视频看懂所有操作"
 ];
 const EGG_PICK = EGG_TITLES[Math.floor(Math.random() * EGG_TITLES.length)];
-const BUILD = "2026.12.26-6";
+const BUILD = "2026.12.26-7";
+const BOOT_ADMIN = /\/admin\/?$/.test(location.pathname);
+const HOME_HREF = BOOT_ADMIN ? "../" : "#/";
+const DOC_HREF = BOOT_ADMIN ? "../docs/" : "docs/";
+const ADM_HREF = BOOT_ADMIN ? "./" : "admin/";
 const TAB_TO_PARAM = { open: "unsolved", done: "solved", all: "all" };
 const PARAM_TO_TAB = { unsolved: "open", solved: "done", all: "all" };
 function tabFromQuery() {
@@ -429,6 +433,7 @@ const I18N = {
     "map.fail": "Map failed to load. Check your connection and refresh.",
     "adm.title": "Admin",
     "adm.sub": "New puzzles show up on the home page right away.",
+    "adm.guest": "Sign in with the admin account to manage puzzles here.",
     "adm.list": "Puzzles ({n})",
     "adm.add": "＋ New puzzle",
     "adm.export": "Export JSON",
@@ -603,6 +608,7 @@ const I18N = {
     "map.fail": "地图加载失败，请检查网络后刷新页面。",
     "adm.title": "管理后台",
     "adm.sub": "新增的迷踪题会直接出现在首页。",
+    "adm.guest": "用管理员账号登录后，才能在这里管理题目。",
     "adm.list": "迷踪题（{n}）",
     "adm.add": "＋ 新增迷踪",
     "adm.export": "导出 JSON",
@@ -1608,10 +1614,12 @@ function setLang(next) {
 function renderHeader() {
   const admin = isAdmin();
   const route = state.route;
+  const brand = $(".brand");
+  if (brand) brand.setAttribute("href", HOME_HREF);
   $("#nav").innerHTML =
-    '<a href="#/" class="' + (route === "home" ? "on" : "") + '">' + esc(t("nav.home")) + '</a>' +
-    '<a href="docs/">' + esc(t("nav.doc")) + '</a>' +
-    (admin ? '<a href="#/admin" class="' + (route === "admin" || route === "new" || route === "edit" ? "on" : "") + '">' + esc(t("nav.admin")) + '</a>' : '');
+    '<a href="' + HOME_HREF + '" class="' + (route === "home" ? "on" : "") + '">' + esc(t("nav.home")) + '</a>' +
+    '<a href="' + DOC_HREF + '">' + esc(t("nav.doc")) + '</a>' +
+    (admin ? '<a href="' + ADM_HREF + '" class="' + (route === "admin" || route === "new" || route === "edit" ? "on" : "") + '">' + esc(t("nav.admin")) + '</a>' : '');
   const act = $("#actions");
   act.innerHTML = '<button class="lang-btn" id="btnLang">' + (lang === "zh" ? "EN" : "中文") + '</button>' +
     (admin
@@ -1933,7 +1941,15 @@ function viewPuzzle(app, id) {
 }
 
 function viewAdmin(app) {
-  if (!isAdmin()) { location.hash = "#/"; openLogin(); return; }
+  if (!isAdmin()) {
+    if (!BOOT_ADMIN) { location.hash = "#/"; openLogin(); return; }
+    app.innerHTML = '<div class="hero"><h1 style="font-size:26px">' + esc(t("adm.title")) + '</h1>' +
+      '<p>' + esc(t("adm.guest")) + '</p>' +
+      '<p style="margin-top:16px"><button class="btn blue" id="admGuestLogin">' + esc(t("auth.login")) + '</button></p></div>';
+    const gl = $("#admGuestLogin");
+    if (gl) gl.onclick = () => openLogin();
+    return;
+  }
   const rows = state.puzzles.map(p =>
     '<div class="admin-item">' +
       '<img src="' + esc(p.img) + '" alt="" referrerpolicy="no-referrer" onerror="this.classList.add(\'img-broken\');this.removeAttribute(\'src\')">' +
@@ -2444,12 +2460,15 @@ function viewNew(app, editId) {
 }
 
 function parseRoute() {
+  if (!location.hash && BOOT_ADMIN) return { name: "admin" };
   const h = decodeURIComponent(location.hash || "#/");
-  if (h.startsWith("#/p/")) return { name: "puzzle", id: h.slice(4) };
-  if (h.startsWith("#/edit/")) return { name: "edit", id: decodeURIComponent(h.slice(7)) };
-  if (h.startsWith("#/admin")) return { name: "admin" };
-  if (h.startsWith("#/new")) return { name: "new" };
-  return { name: "home" };
+  let r = { name: "home" };
+  if (h.startsWith("#/p/")) r = { name: "puzzle", id: h.slice(4) };
+  else if (h.startsWith("#/edit/")) r = { name: "edit", id: decodeURIComponent(h.slice(7)) };
+  else if (h.startsWith("#/admin")) r = { name: "admin" };
+  else if (h.startsWith("#/new")) r = { name: "new" };
+  if (BOOT_ADMIN && r.name !== "admin" && !isAdmin()) return { name: "admin" };
+  return r;
 }
 
 function render(keepScroll) {

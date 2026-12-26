@@ -316,7 +316,7 @@ const EGG_TITLES = [
   "看图猜地点上手实录：一段视频看懂所有操作"
 ];
 const EGG_PICK = EGG_TITLES[Math.floor(Math.random() * EGG_TITLES.length)];
-const BUILD = "2026.12.26-3";
+const BUILD = "2026.12.26-4";
 const TILES = {
   std: "https://webrd0{s}.is.autonavi.com/appmaptile?lang=zh_cn&size=1&scale=1&style=8&x={x}&y={y}&z={z}",
   sat: "https://webst0{s}.is.autonavi.com/appmaptile?style=6&x={x}&y={y}&z={z}"
@@ -1358,7 +1358,8 @@ async function sbFetch(path, opts) {
   if (s && s.access_token) h.Authorization = "Bearer " + s.access_token;
   o.headers = h;
   const writing = o.method && String(o.method).toUpperCase() !== "GET";
-  if (writing && !(s && s.access_token)) {
+  const guestOk = /\/rpc\//.test(path);
+  if (writing && !guestOk && !(s && s.access_token)) {
     sbSignOut();
     throw new Error(t("lg.needLogin"));
   }
@@ -1398,9 +1399,11 @@ function rowToPuzzle(r) {
     created: +r.created || 0,
     radius: sn.radius ? radiusOf({ radius: sn.radius }) : radiusOf(r)
   };
-  if (r.solved) {
+  const local = state.solved && state.solved[r.id];
+  if (r.solved || local) {
     p.solved = true;
-    if (r.solved_at) p.solvedAt = +r.solved_at;
+    p.solvedAt = +r.solved_at || +local || Date.now();
+    p.pendingSolve = !r.solved;
   }
   return p;
 }
@@ -1548,6 +1551,14 @@ async function syncRemote() {
       state.puzzles = remote;
       await saveLocal();
       state.remoteOk = true;
+      remote.filter(x => x.pendingSolve).forEach(x => {
+        x.pendingSolve = false;
+        sbFetch("/rest/v1/rpc/mark_solved", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ p_id: x.id })
+        }).catch(() => {});
+      });
       state.lastErr = "";
     }
   } catch (e) {

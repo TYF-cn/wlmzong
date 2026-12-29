@@ -167,13 +167,13 @@ const DOC = {
         { t: "p", h: "筛选条下面是搜索框，输入标题或备注里的关键词就会实时过滤卡片。搜索时不受筛选限制，会把未完成和已完成一起找出来；按 " + LK("Esc") + " 或点输入框右侧的 ✕ 清空。" },
         { t: "p", h: "首页不放统计条，各档数量直接写在筛选按钮后面。只有在<b>没连上服务器</b>时，搜索框上方才会多出一行提示，说明现在用的是浏览器里的本地副本以及具体原因。" },
         { t: "h4", h: "卡片" },
-        { t: "p", h: "每张卡片是题目缩略图 + 标题 + 备注。未完成的角标是「迷踪」，已完成的角标是绿色「已完成」并且整卡变暗。点卡片进题。" }
+        { t: "p", h: "每张卡片是题目缩略图 + 标题 + 备注。未完成的角标是「迷踪」，已完成的角标是红底「已完成」并且整卡变暗。点卡片进题。" }
       ]},
       { id: "puzzle", title: "答题页", blocks: [
         { t: "p", h: "左边是照片，右边是地图，中间那行字是当前状态提示。" },
         { t: "h4", h: "两种选点方式" },
         { t: "ul", items: [
-          "<b>点地图</b>：在右侧地图上点一下，落一个绿色指针；再点别处就是移动指针。",
+          "<b>点地图</b>：在右侧地图上点一下，落一个金色指针；再点别处就是移动指针。",
           "<b>输经纬度</b>：地图下方两个输入框，纬度和经度都填好，指针会自动跳到那个坐标。按 " + LK("Enter") + " 直接提交，不用去点按钮。"
         ]},
         { t: "p", h: "地图右上角有 <b>卫星</b> / <b>路网</b> 两个底图切换；右下角可以缩放。" },
@@ -299,13 +299,13 @@ const DOC = {
         { t: "p", h: "The box below the filters narrows the cards live, matching title or remark. While searching, the status filter is ignored, so solved and unsolved puzzles are searched together. Press " + LK("Esc") + " or click the ✕ to clear." },
         { t: "p", h: "There is no stats strip on the home page — counts sit right on the filter buttons. Only when the <b>server is unreachable</b> does a line appear above the search box, saying the browser copy is in use and why." },
         { t: "h4", h: "Cards" },
-        { t: "p", h: "Each card shows a thumbnail, title and remark. Unsolved cards carry a neutral badge, solved ones a green badge and a dimmed style. Click a card to open the puzzle." }
+        { t: "p", h: "Each card shows a thumbnail, title and remark. Unsolved cards carry a neutral badge, solved ones a red badge and a dimmed style. Click a card to open the puzzle." }
       ]},
       { id: "puzzle", title: "Puzzle page", blocks: [
         { t: "p", h: "Photo on the left, map on the right, and a status line in between." },
         { t: "h4", h: "Two ways to drop a pin" },
         { t: "ul", items: [
-          "<b>Click the map</b> to drop a green pin; click elsewhere to move it.",
+          "<b>Click the map</b> to drop a gold pin; click elsewhere to move it.",
           "<b>Type coordinates</b> into the two boxes under the map; fill both and the pin jumps there. Press " + LK("Enter") + " to submit without touching the button."
         ]},
         { t: "p", h: "The map’s top right switches between <b>Satellite</b> and <b>Roadmap</b>; the bottom right zooms." },
@@ -332,7 +332,7 @@ const DOC = {
         { t: "p", h: "Zoom runs from 1× to 8×, edges rubber-band back, and the current percentage is shown at the bottom right." }
       ]},
       { id: "done", title: "Solved puzzles", blocks: [
-        { t: "p", h: "A solved puzzle can still be opened, but it is read-only: the map centres on the answer, draws a green pin with that puzzle's radius ring, and prints the exact coordinates and radius. No input boxes, no submit button. Useful for seeing which direction you were off by." }
+        { t: "p", h: "A solved puzzle can still be opened, but it is read-only: the map centres on the answer, draws a green answer pin with that puzzle's radius ring, and prints the exact coordinates and radius. No input boxes, no submit button. Useful for seeing which direction you were off by." }
       ]},
       { id: "admin", title: "Admin panel", adm: true, blocks: [
         { t: "h4", h: "Logging in" },

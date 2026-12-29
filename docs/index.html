@@ -199,6 +199,7 @@ const DOC = {
     tag: "操作文档",
     navHome: "首页",
     navDoc: "文档",
+    navChg: "更新日志",
     navAdmin: "管理员",
     login: "登录",
     loggedIn: "已登录",
@@ -300,6 +301,13 @@ const DOC = {
           "页面里内置的 key 只有读权限（Supabase），新增、修改、删除必须管理员登录。"
         ]}
       ]},
+      { id: "changelog", title: "更新日志", blocks: [
+        { t: "p", h: "顶栏第三个入口「更新日志」是一个谁都能看的页面，记录着从有版本号那天（<b>2026.12.26-3</b>）起，每一次升版本新增了什么、优化了什么、修了什么、删掉了什么。最新的版本排在最上面，每条前面用小标签区分「新增 / 优化 / 修复 / 移除」。" },
+        { t: "ul", items: [
+          "编版本号之前的改动没有版本记录，不写进这一页。",
+          "想确认自己看到的是不是最新版：翻到页面最底部看页脚那串版本号，和更新日志最上面那条对比即可。"
+        ]}
+      ]},
       { id: "keys", title: "快捷键总表", blocks: [
         { t: "table", head: ["按键", "作用", "生效范围"], rows: [
           [LK("Enter"), "提交当前经纬度作为答案", "答题页输入框内"],
@@ -331,6 +339,7 @@ const DOC = {
     tag: "Guide",
     navHome: "Home",
     navDoc: "Guide",
+    navChg: "Changelog",
     navAdmin: "Admin",
     login: "Sign in",
     loggedIn: "Signed in",
@@ -432,6 +441,13 @@ const DOC = {
           "The key embedded in the page is read-only (Supabase); creating, editing and deleting require an admin session."
         ]}
       ]},
+      { id: "changelog", title: "Changelog", blocks: [
+        { t: "p", h: "The third top-bar entry, <b>Changelog</b>, is a public page listing what every version added, improved, fixed or removed, starting from the first stamped build (<b>2026.12.26-3</b>). Newest version is on top and each line carries a small 新增 / 优化 / 修复 / 移除 tag (added / improved / fixed / removed)." },
+        { t: "ul", items: [
+          "Changes made before version stamps existed are not listed.",
+          "To check whether you are seeing the newest build, compare the version string in the page footer with the top entry of the changelog."
+        ]}
+      ]},
       { id: "keys", title: "Keyboard shortcuts", blocks: [
         { t: "table", head: ["Key", "Action", "Where"], rows: [
           [LK("Enter"), "Submit the typed coordinates", "Coordinate boxes on a puzzle"],
@@ -503,6 +519,7 @@ function render() {
   document.getElementById("nav").innerHTML =
     '<a href="../" data-nav="home">' + esc(d.navHome) + '</a>' +
     '<a href="./" class="on" data-nav="doc">' + esc(d.navDoc) + '</a>' +
+    '<a href="../changelog/" data-nav="chg">' + esc(d.navChg) + '</a>' +
     (adm ? '<a href="../admin/" data-nav="admin">' + esc(d.navAdmin) + '</a>' : '');
   document.getElementById("actions").innerHTML =
     '<button class="lang-btn" id="btnLang">' + (lang === "zh" ? "EN" : "中文") + '</button>' +

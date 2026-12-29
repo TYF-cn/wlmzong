@@ -124,6 +124,9 @@ footer .egg a:hover{color:var(--accent2);text-decoration:none;border-bottom-colo
 @keyframes sway{0%,100%{transform:rotate(-2.4deg)}50%{transform:rotate(2.4deg)}}
 @media(max-width:1080px){.lanterns{display:none}}
 @media(prefers-reduced-motion:reduce){.lantern{animation:none}}
+.build{margin:14px 0 0;font-size:11.5px;color:#7c5f5c;letter-spacing:.4px}
+.build a{color:#c2a6a4;border-bottom:1px dashed rgba(194,166,164,.4);text-decoration:none}
+.build a:hover{color:#ffe3b0}
 </style>
 </head>
 <body>
@@ -189,6 +192,7 @@ footer .egg a:hover{color:var(--accent2);text-decoration:none;border-bottom-colo
 <footer id="foot"></footer>
 
 <script>
+const BUILD = "2026.12.29-4";
 const K = "mz_lang";
 let lang = localStorage.getItem(K) === "en" ? "en" : "zh";
 const LK = s => '<span class="kbd">' + s + '</span>';
@@ -530,6 +534,7 @@ function render() {
   const outBtn = document.getElementById("btnOut");
   if (outBtn) outBtn.onclick = () => { localStorage.removeItem("mz_sb"); render(); };
   document.getElementById("foot").innerHTML = esc(d.foot) +
+    '<p class="build">build ' + BUILD + ' · <a href="../changelog/">' + (lang === "zh" ? "更新日志" : "Changelog") + '</a></p>' +
     (lang === "zh"
       ? '<p class="egg">配套视频：<a href="https://music.163.com/song/media/outer/url?id=5221167.mp3" target="_blank" rel="noopener">' + esc(EGG_PICK) + '</a></p>'
       : "");

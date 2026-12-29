@@ -285,8 +285,9 @@ img.zoomable{cursor:zoom-in}
 .ny-pill i{width:6px;height:6px;border-radius:50%;background:#ff4b3e;box-shadow:0 0 10px #ff4b3e;font-style:normal}
 .card:hover{border-color:#5b3138}
 .sitefoot{position:relative;z-index:1;margin:0;padding:18px 16px 26px;text-align:center;font-size:11.5px;color:#7c5f5c;letter-spacing:.4px;user-select:text}
-.sitefoot a{color:#c2a6a4;text-decoration:none;border-bottom:1px dashed rgba(194,166,164,.4)}
-.sitefoot a:hover{color:#ffe3b0}
+.sitefoot a{color:#5aa9ff;text-decoration:none}
+.sitefoot a:hover{color:#8cc4ff;text-decoration:none}
+.sitefoot a:visited{color:#5aa9ff}
 .lanterns{position:fixed;left:0;right:0;top:60px;height:0;pointer-events:none;z-index:5}
 .lantern{position:absolute;top:0;width:52px;height:auto;transform-origin:50% 2px;animation:sway 6s ease-in-out infinite;filter:drop-shadow(0 10px 20px rgba(255,60,40,.34))}
 .lantern.l{left:8px}
@@ -404,7 +405,7 @@ const EGG_TITLES = [
   "看图猜地点上手实录：一段视频看懂所有操作"
 ];
 const EGG_PICK = EGG_TITLES[Math.floor(Math.random() * EGG_TITLES.length)];
-const BUILD = "2026.12.29-5";
+const BUILD = "2026.12.29-6";
 const APP_BASE = (function () {
   const p = location.pathname;
   const cut = p.replace(/\/(p|edit)\/[^/]*\/?$/, "/").replace(/\/new\/?$/, "/").replace(/\/admin\/?$/, "/");

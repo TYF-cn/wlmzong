@@ -302,6 +302,9 @@ img.zoomable{cursor:zoom-in}
 .langwrap{position:relative}
 .lc{font-style:normal;font-size:10px;opacity:.7;margin-left:3px}
 .langmenu{position:absolute;right:0;top:calc(100% + 7px);min-width:150px;max-height:min(70vh,430px);overflow:auto;padding:6px;border-radius:12px;background:var(--panel);border:1px solid var(--line);box-shadow:0 16px 36px rgba(0,0,0,.5);display:none;z-index:90}
+.langmenu{min-width:180px;max-height:min(88vh,620px);padding:6px;overscroll-behavior:contain;scrollbar-width:none;-ms-overflow-style:none}
+.langmenu::-webkit-scrollbar{display:none;width:0;height:0}
+.langmenu.more{-webkit-mask-image:linear-gradient(180deg,#000 0,#000 calc(100% - 26px),transparent 100%);mask-image:linear-gradient(180deg,#000 0,#000 calc(100% - 26px),transparent 100%)}
 .langmenu.show{display:block}
 .langitem{display:block;width:100%;text-align:left;padding:7px 10px;border:0;border-radius:8px;background:transparent;color:var(--muted);font-size:13px;cursor:pointer;font-family:inherit;transition:.14s}
 .langitem:hover{background:rgba(255,255,255,.07);color:var(--text)}
@@ -421,7 +424,7 @@ const EGG_TITLES = [
   "看图猜地点上手实录：一段视频看懂所有操作"
 ];
 const EGG_PICK = EGG_TITLES[Math.floor(Math.random() * EGG_TITLES.length)];
-const BUILD = "1.0.5";
+const BUILD = "1.0.6";
 const APP_BASE = (function () {
   const seg = location.pathname.split("/").filter(Boolean);
   const KNOWN = ["p", "edit", "new", "admin", "docs", "changelog", "index.html", "404.html"];
@@ -575,7 +578,9 @@ function langMenuHTML(code) {
 function bindLangMenu(onPick) {
   const btn = $("#btnLang"), menu = $("#langMenu");
   if (!btn || !menu) return;
-  btn.onclick = e => { e.stopPropagation(); const on = menu.classList.toggle("show"); btn.setAttribute("aria-expanded", on ? "true" : "false"); };
+  const updMore = () => menu.classList.toggle("more", menu.scrollHeight - menu.clientHeight - menu.scrollTop > 2);
+  menu.addEventListener("scroll", updMore);
+  btn.onclick = e => { e.stopPropagation(); const on = menu.classList.toggle("show"); btn.setAttribute("aria-expanded", on ? "true" : "false"); if (on) updMore(); };
   menu.onclick = e => {
     e.stopPropagation();
     const b = e.target.closest ? e.target.closest(".langitem") : null;
